@@ -42,6 +42,12 @@ class BLEManager: NSObject, ObservableObject {
     @Published var pinAttemptsRemaining: Int = 3
     @Published var showPinPrompt: Bool = false
 
+    // PIN storage key prefix for UserDefaults
+    private static let pinKeyPrefix = "device_pin_"
+
+    // Currently connected device UUID (for PIN storage)
+    private var connectedDeviceUUID: UUID?
+
     // Convenience computed properties
     var isConnected: Bool { connectionState == .connected }
     var isScanning: Bool { connectionState == .scanning }
@@ -108,6 +114,8 @@ class BLEManager: NSObject, ObservableObject {
 
         // Store the advertised name (not iOS cached name)
         advertisedDeviceName = device.name
+        // Store UUID for PIN storage
+        connectedDeviceUUID = device.id
 
         DispatchQueue.main.async {
             self.connectionState = .connecting
@@ -230,6 +238,53 @@ class BLEManager: NSObject, ObservableObject {
         sendCommand(data)
     }
 
+    // MARK: - PIN Storage (UserDefaults)
+
+    /// Save PIN for a device UUID
+    func savePin(_ pin: String, for deviceUUID: UUID) {
+        let key = Self.pinKeyPrefix + deviceUUID.uuidString
+        UserDefaults.standard.set(pin, forKey: key)
+    }
+
+    /// Get saved PIN for a device UUID
+    func getSavedPin(for deviceUUID: UUID) -> String? {
+        let key = Self.pinKeyPrefix + deviceUUID.uuidString
+        return UserDefaults.standard.string(forKey: key)
+    }
+
+    /// Clear saved PIN for a device UUID
+    func clearSavedPin(for deviceUUID: UUID) {
+        let key = Self.pinKeyPrefix + deviceUUID.uuidString
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
+    /// Save PIN for currently connected device
+    func savePinForCurrentDevice(_ pin: String) {
+        guard let uuid = connectedDeviceUUID else { return }
+        savePin(pin, for: uuid)
+    }
+
+    /// Clear saved PIN for currently connected device
+    func clearSavedPinForCurrentDevice() {
+        guard let uuid = connectedDeviceUUID else { return }
+        clearSavedPin(for: uuid)
+    }
+
+    /// Try to auto-authenticate with saved PIN
+    private func attemptAutoAuthentication() {
+        guard let uuid = connectedDeviceUUID,
+              let savedPin = getSavedPin(for: uuid) else {
+            // No saved PIN, show prompt
+            DispatchQueue.main.async {
+                self.showPinPrompt = true
+            }
+            return
+        }
+
+        // Try the saved PIN
+        verifyPin(savedPin)
+    }
+
     func requestDeviceName() {
         let data = protocol_.buildGetName()
         sendCommand(data)
@@ -338,6 +393,7 @@ extension BLEManager: CBCentralManagerDelegate {
         connectedPeripheral = nil
         cmdCharacteristic = nil
         respCharacteristic = nil
+        connectedDeviceUUID = nil
 
         DispatchQueue.main.async {
             self.connectedDeviceName = nil
@@ -394,6 +450,11 @@ extension BLEManager: CBPeripheralDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 self.requestDeviceName()
             }
+
+            // Attempt auto-authentication with saved PIN (or show prompt if none saved)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                self.attemptAutoAuthentication()
+            }
         }
     }
 
@@ -428,6 +489,14 @@ extension BLEManager: CBPeripheralDelegate {
                     self.showPinPrompt = false
                 } else {
                     self.isAuthenticated = false
+                    // Saved PIN failed or wrong PIN entered - show prompt
+                    if !self.showPinPrompt {
+                        // Clear the bad saved PIN
+                        if let uuid = self.connectedDeviceUUID {
+                            self.clearSavedPin(for: uuid)
+                        }
+                        self.showPinPrompt = true
+                    }
                 }
             }
         }

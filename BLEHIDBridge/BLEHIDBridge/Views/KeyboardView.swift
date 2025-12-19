@@ -162,6 +162,7 @@ struct KeyboardView: View {
         }
         .sheet(isPresented: $showingPasswordSheet) {
             PasswordEntrySheet()
+                .environmentObject(bleManager)
         }
     }
 

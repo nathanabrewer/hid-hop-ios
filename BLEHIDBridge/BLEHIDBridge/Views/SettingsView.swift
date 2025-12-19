@@ -91,6 +91,8 @@ struct SettingsView: View {
 
                 Button(role: .destructive) {
                     bleManager.clearPin()
+                    // Also clear the saved PIN since device no longer requires it
+                    bleManager.clearSavedPinForCurrentDevice()
                 } label: {
                     Text("Remove PIN Protection")
                 }
@@ -225,8 +227,9 @@ struct SettingsView: View {
             return false
         }
 
-        // Set the PIN
+        // Set the PIN on device and save locally
         bleManager.setPin(newPin)
+        bleManager.savePinForCurrentDevice(newPin)
         return true
     }
 }

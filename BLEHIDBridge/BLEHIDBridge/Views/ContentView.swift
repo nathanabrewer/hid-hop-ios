@@ -25,8 +25,8 @@ struct ContentView: View {
                 // Connection status bar
                 ConnectionStatusBar()
 
-                // Main content
-                if bleManager.isConnected {
+                // Main content - only show tabs when connected AND authenticated
+                if bleManager.isConnected && bleManager.isAuthenticated {
                     TabView(selection: $selectedTab) {
                         TouchpadView()
                             .tabItem {
@@ -53,8 +53,9 @@ struct ContentView: View {
                             .tag(3)
                     }
                     .tint(.hopPurple)
-                    .disabled(bleManager.needsPinVerification)
-                    .blur(radius: bleManager.needsPinVerification ? 10 : 0)
+                } else if bleManager.isConnected && !bleManager.isAuthenticated {
+                    // Show waiting state while authenticating
+                    AuthenticatingView()
                 } else {
                     DeviceScanView()
                 }
@@ -78,15 +79,48 @@ struct ContentView: View {
         }
         .sheet(isPresented: $bleManager.showPinPrompt) {
             PinEntryView()
+                .environmentObject(bleManager)
         }
-        .onChange(of: bleManager.isConnected) { _, connected in
-            // When first connected, show PIN prompt
-            if connected && !bleManager.isAuthenticated {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    bleManager.needsPinVerification = true
-                    bleManager.showPinPrompt = true
+    }
+}
+
+// MARK: - Authenticating View (shown while auto-verifying saved PIN)
+
+struct AuthenticatingView: View {
+    @EnvironmentObject var bleManager: BLEManager
+    @State private var pulseScale: CGFloat = 1.0
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer()
+
+            ZStack {
+                Circle()
+                    .fill(Color.hopPurple.opacity(0.2))
+                    .frame(width: 120, height: 120)
+                    .scaleEffect(pulseScale)
+
+                Image(systemName: "lock.shield.fill")
+                    .font(.system(size: 50))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [.hopPurple, .hopPink],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+            .onAppear {
+                withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) {
+                    pulseScale = 1.2
                 }
             }
+
+            Text("Authenticating...")
+                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .foregroundColor(.secondary)
+
+            Spacer()
         }
     }
 }
@@ -201,6 +235,10 @@ struct PinEntryView: View {
             .onChange(of: bleManager.isAuthenticated) { _, authenticated in
                 if authenticated {
                     showError = false
+                    // Save the PIN that worked for future connections
+                    if !pin.isEmpty {
+                        bleManager.savePinForCurrentDevice(pin)
+                    }
                 }
             }
             .onChange(of: bleManager.pinAttemptsRemaining) { oldVal, newVal in
