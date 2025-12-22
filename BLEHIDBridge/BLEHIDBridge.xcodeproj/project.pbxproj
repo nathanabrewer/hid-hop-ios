@@ -15,6 +15,8 @@
 		006 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106 /* SettingsView.swift */; };
 		007 /* BLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 107 /* BLEManager.swift */; };
 		008 /* HIDProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108 /* HIDProtocol.swift */; };
+		009 /* MotionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110 /* MotionManager.swift */; };
+		010 /* AccelerometerPadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111 /* AccelerometerPadView.swift */; };
 		4E7350EC2EDE82FC009DC493 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4E7350EB2EDE82FC009DC493 /* Assets.xcassets */; };
 		4E7350EE2EDF3D48009DC493 /* GPIOControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E7350ED2EDF3D48009DC493 /* GPIOControlView.swift */; };
 /* End PBXBuildFile section */
@@ -30,6 +32,8 @@
 		107 /* BLEManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEManager.swift; sourceTree = "<group>"; };
 		108 /* HIDProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIDProtocol.swift; sourceTree = "<group>"; };
 		109 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		110 /* MotionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionManager.swift; sourceTree = "<group>"; };
+		111 /* AccelerometerPadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccelerometerPadView.swift; sourceTree = "<group>"; };
 		4E7350EB2EDE82FC009DC493 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4E7350ED2EDF3D48009DC493 /* GPIOControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPIOControlView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -78,6 +82,7 @@
 		303 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				111 /* AccelerometerPadView.swift */,
 				4E7350ED2EDF3D48009DC493 /* GPIOControlView.swift */,
 				102 /* ContentView.swift */,
 				103 /* TouchpadView.swift */,
@@ -93,6 +98,7 @@
 			children = (
 				107 /* BLEManager.swift */,
 				108 /* HIDProtocol.swift */,
+				110 /* MotionManager.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -189,6 +195,8 @@
 				006 /* SettingsView.swift in Sources */,
 				007 /* BLEManager.swift in Sources */,
 				008 /* HIDProtocol.swift in Sources */,
+				009 /* MotionManager.swift in Sources */,
+				010 /* AccelerometerPadView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,7 +348,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.brewer.hidhop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -371,7 +379,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.brewer.hidhop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

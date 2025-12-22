@@ -8,6 +8,8 @@ struct SettingsView: View {
     @EnvironmentObject var bleManager: BLEManager
     @AppStorage("touchpadSensitivity") private var touchpadSensitivity: Double = 1.5
     @AppStorage("scrollSensitivity") private var scrollSensitivity: Double = 1.0
+    @AppStorage("accelerometerSensitivity") private var accelerometerSensitivity: Double = 1.0
+    @AppStorage("accelerometerDeadZone") private var accelerometerDeadZone: Double = 0.02
     @AppStorage("hapticFeedback") private var hapticFeedback: Bool = true
 
     // Device configuration state
@@ -100,7 +102,7 @@ struct SettingsView: View {
             }
 
             // Sensitivity settings
-            Section("Touchpad") {
+            Section("Touch Mode") {
                 VStack(alignment: .leading) {
                     HStack {
                         Text("Cursor Sensitivity")
@@ -119,6 +121,29 @@ struct SettingsView: View {
                             .foregroundColor(.secondary)
                     }
                     Slider(value: $scrollSensitivity, in: 0.5...3.0, step: 0.1)
+                }
+            }
+
+            // Accelerometer settings
+            Section("Tilt Mode") {
+                VStack(alignment: .leading) {
+                    HStack {
+                        Text("Tilt Sensitivity")
+                        Spacer()
+                        Text(String(format: "%.1fx", accelerometerSensitivity))
+                            .foregroundColor(.secondary)
+                    }
+                    Slider(value: $accelerometerSensitivity, in: 0.5...3.0, step: 0.1)
+                }
+
+                VStack(alignment: .leading) {
+                    HStack {
+                        Text("Dead Zone")
+                        Spacer()
+                        Text(String(format: "%.0f%%", accelerometerDeadZone * 100))
+                            .foregroundColor(.secondary)
+                    }
+                    Slider(value: $accelerometerDeadZone, in: 0.01...0.1, step: 0.01)
                 }
             }
 

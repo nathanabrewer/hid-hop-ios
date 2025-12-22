@@ -6,13 +6,31 @@
 import SwiftUI
 import UIKit
 
+// MARK: - Pad Mode
+enum PadMode: String, CaseIterable {
+    case touch = "Touch"
+    case tilt = "Tilt"
+}
+
+// Landscape sub-mode for touch mode
+enum LandscapeMode: String, CaseIterable {
+    case pad = "Pad"
+    case keyboard = "Keyboard"
+}
+
 struct TouchpadView: View {
     @EnvironmentObject var bleManager: BLEManager
+    @EnvironmentObject var motionManager: MotionManager
     @State private var shiftActive = false
     @State private var capsLock = false
     @State private var showNumbers = false
     @State private var isDragging = false
     @State private var isTouchingPad = false
+    @State private var clipboardContent: String = ""
+
+    // Mode selection
+    @AppStorage("padMode") private var padMode: String = PadMode.touch.rawValue
+    @State private var landscapeMode: LandscapeMode = .pad
 
     // Sensitivity settings
     @AppStorage("touchpadSensitivity") private var sensitivity: Double = 1.5
@@ -20,9 +38,184 @@ struct TouchpadView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let isLandscape = geometry.size.width > geometry.size.height
+
             VStack(spacing: 8) {
-                // Touchpad area with natural drag support
-                NaturalTouchpad(
+                // Mode toggle (show Tilt/Touch only in portrait, or when in tilt mode)
+                if !isLandscape || padMode == PadMode.tilt.rawValue {
+                    Picker("Mode", selection: $padMode) {
+                        ForEach(PadMode.allCases, id: \.rawValue) { mode in
+                            Text(mode.rawValue).tag(mode.rawValue)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 8)
+                }
+
+                if padMode == PadMode.tilt.rawValue {
+                    // Accelerometer-based control (portrait only)
+                    AccelerometerPadView()
+                        .environmentObject(motionManager)
+                } else if isLandscape {
+                    // Landscape: fullscreen pad or keyboard
+                    landscapeContent
+                } else {
+                    // Portrait: combined pad + keyboard
+                    touchPadContent
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+        }
+        .onAppear {
+            updateOrientationLock()
+        }
+        .onChange(of: padMode) { _ in
+            updateOrientationLock()
+        }
+    }
+
+    // MARK: - Orientation Lock for Tilt Mode
+    private func updateOrientationLock() {
+        if padMode == PadMode.tilt.rawValue {
+            // Lock to portrait for tilt mode
+            AppDelegate.orientationLock = .portrait
+            // Force rotation to portrait
+            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+                windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
+            }
+        } else {
+            // Allow all orientations for touch mode
+            AppDelegate.orientationLock = .all
+        }
+    }
+
+    // MARK: - Landscape Content
+    @ViewBuilder
+    private var landscapeContent: some View {
+        VStack(spacing: 4) {
+            // Toggle between Pad and Keyboard in landscape
+            Picker("View", selection: $landscapeMode) {
+                ForEach(LandscapeMode.allCases, id: \.rawValue) { mode in
+                    Text(mode.rawValue).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 8)
+
+            if landscapeMode == .pad {
+                // Full-screen pad with mouse buttons
+                landscapePadContent
+            } else {
+                // Full-screen keyboard
+                landscapeKeyboardContent
+            }
+        }
+    }
+
+    // MARK: - Landscape Pad (fullscreen)
+    @ViewBuilder
+    private var landscapePadContent: some View {
+        HStack(spacing: 8) {
+            // Mouse buttons on the left
+            VStack(spacing: 8) {
+                MouseButtonView(title: "L", action: {
+                    bleManager.sendMouseClick(button: .left)
+                })
+                MouseButtonView(title: "R", action: {
+                    bleManager.sendMouseClick(button: .right)
+                })
+                ScrollWheelView(
+                    onScroll: { delta in
+                        let scaledV = Int8(clamping: Int(delta * scrollSensitivity))
+                        bleManager.sendMouseScroll(vertical: scaledV, horizontal: 0)
+                    },
+                    onTap: {
+                        bleManager.sendMouseClick(button: .middle)
+                    }
+                )
+                .frame(height: 60)
+            }
+            .frame(width: 60)
+
+            // Full touchpad
+            NaturalTouchpad(
+                sensitivity: sensitivity,
+                isDragging: $isDragging,
+                isTouching: $isTouchingPad,
+                onMove: { dx, dy in
+                    let scaledDx = Int16(dx * sensitivity)
+                    let scaledDy = Int16(dy * sensitivity)
+                    bleManager.sendMouseMove(dx: scaledDx, dy: scaledDy)
+                },
+                onTap: {
+                    bleManager.sendMouseClick(button: .left)
+                },
+                onDoubleTap: {
+                    bleManager.sendMouseClick(button: .left)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                        bleManager.sendMouseClick(button: .left)
+                    }
+                },
+                onTwoFingerTap: {
+                    bleManager.sendMouseClick(button: .right)
+                },
+                onDragStart: {
+                    bleManager.sendDragStart()
+                },
+                onDragEnd: {
+                    bleManager.sendDragEnd()
+                },
+                onScroll: { dy in
+                    let scaledV = Int8(clamping: Int(-dy * scrollSensitivity))
+                    bleManager.sendMouseScroll(vertical: scaledV, horizontal: 0)
+                }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    // MARK: - Landscape Keyboard (fullscreen)
+    @ViewBuilder
+    private var landscapeKeyboardContent: some View {
+        QWERTYKeyboardView(
+            shiftActive: $shiftActive,
+            capsLock: $capsLock,
+            showNumbers: $showNumbers,
+            clipboardHasContent: !clipboardContent.isEmpty,
+            onKey: { key in
+                bleManager.sendText(key)
+            },
+            onSpecialKey: { key in
+                bleManager.sendSpecialKey(key)
+            },
+            onModifierCombo: { modifiers, keyCode in
+                bleManager.sendKeyCombo(modifiers: modifiers, key: keyCode)
+            },
+            onPassword: { password in
+                bleManager.sendText(password)
+            },
+            onPaste: {
+                if !clipboardContent.isEmpty {
+                    bleManager.sendText(clipboardContent)
+                }
+            }
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            clipboardContent = UIPasteboard.general.string ?? ""
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            clipboardContent = UIPasteboard.general.string ?? ""
+        }
+    }
+
+    // MARK: - Touch Pad Content
+    @ViewBuilder
+    private var touchPadContent: some View {
+        VStack(spacing: 8) {
+            // Touchpad area with natural drag support
+            NaturalTouchpad(
                     sensitivity: sensitivity,
                     isDragging: $isDragging,
                     isTouching: $isTouchingPad,
@@ -88,6 +281,7 @@ struct TouchpadView: View {
                     shiftActive: $shiftActive,
                     capsLock: $capsLock,
                     showNumbers: $showNumbers,
+                    clipboardHasContent: !clipboardContent.isEmpty,
                     onKey: { key in
                         bleManager.sendText(key)
                     },
@@ -99,11 +293,19 @@ struct TouchpadView: View {
                     },
                     onPassword: { password in
                         bleManager.sendText(password)
+                    },
+                    onPaste: {
+                        if !clipboardContent.isEmpty {
+                            bleManager.sendText(clipboardContent)
+                        }
                     }
                 )
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+                .onAppear {
+                    clipboardContent = UIPasteboard.general.string ?? ""
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                    clipboardContent = UIPasteboard.general.string ?? ""
+                }
         }
     }
 }
@@ -223,12 +425,14 @@ struct QWERTYKeyboardView: View {
     @Binding var shiftActive: Bool
     @Binding var capsLock: Bool
     @Binding var showNumbers: Bool
+    var clipboardHasContent: Bool = false
     @State private var showPasswordAutofill = false
 
     let onKey: (String) -> Void
     let onSpecialKey: (SpecialKey) -> Void
     let onModifierCombo: ([KeyModifier], KeyCode) -> Void
     let onPassword: (String) -> Void
+    var onPaste: (() -> Void)? = nil
 
     private let hapticFeedback = UIImpactFeedbackGenerator(style: .light)
 
@@ -320,7 +524,7 @@ struct QWERTYKeyboardView: View {
                 )
             }
 
-            // Row 4: Number toggle, password, space, enter
+            // Row 4: Number toggle, paste, password, space, enter
             HStack(spacing: 4) {
                 // Number/Symbol toggle
                 KeyButton(
@@ -329,6 +533,19 @@ struct QWERTYKeyboardView: View {
                     isActive: showNumbers,
                     action: {
                         showNumbers.toggle()
+                    }
+                )
+
+                // Paste clipboard button
+                KeyButton(
+                    label: "📋",
+                    width: .fixed(40),
+                    color: clipboardHasContent ? .hopPurple : Color(.systemGray4),
+                    action: {
+                        if clipboardHasContent {
+                            hapticFeedback.impactOccurred()
+                            onPaste?()
+                        }
                     }
                 )
 

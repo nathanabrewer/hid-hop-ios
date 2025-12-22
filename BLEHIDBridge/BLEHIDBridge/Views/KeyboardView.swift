@@ -3,11 +3,13 @@
  */
 
 import SwiftUI
+import UIKit
 
 struct KeyboardView: View {
     @EnvironmentObject var bleManager: BLEManager
     @State private var textInput = ""
     @State private var showingPasswordSheet = false
+    @State private var clipboardContent: String = ""
     @FocusState private var isTextFieldFocused: Bool
 
     var body: some View {
@@ -25,6 +27,15 @@ struct KeyboardView: View {
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
 
+                        // Paste from clipboard
+                        Button(action: pasteAndSend) {
+                            Image(systemName: "doc.on.clipboard.fill")
+                                .font(.title2)
+                                .foregroundColor(clipboardContent.isEmpty ? .gray : .hopPurple)
+                        }
+                        .disabled(clipboardContent.isEmpty)
+
+                        // Send text
                         Button(action: sendText) {
                             Image(systemName: "arrow.up.circle.fill")
                                 .font(.title2)
@@ -39,6 +50,10 @@ struct KeyboardView: View {
                 .padding()
                 .background(Color(.systemGray6))
                 .cornerRadius(12)
+                .onAppear(perform: updateClipboard)
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                    updateClipboard()
+                }
 
                 // Quick type buttons
                 VStack(alignment: .leading, spacing: 12) {
@@ -132,25 +147,45 @@ struct KeyboardView: View {
                 .background(Color(.systemGray6))
                 .cornerRadius(12)
 
-                // Password entry
+                // Quick actions
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Secure Entry")
+                    Text("Quick Actions")
                         .font(.headline)
 
-                    Button(action: { showingPasswordSheet = true }) {
-                        HStack {
-                            Image(systemName: "key.fill")
-                            Text("Type Password")
-                            Spacer()
-                            Image(systemName: "chevron.right")
+                    HStack(spacing: 12) {
+                        // Paste clipboard button
+                        Button(action: pasteAndSend) {
+                            VStack(spacing: 6) {
+                                Image(systemName: "doc.on.clipboard.fill")
+                                    .font(.title)
+                                Text("Paste")
+                                    .font(.caption)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(clipboardContent.isEmpty ? Color.gray : Color.hopPurple)
+                            .foregroundColor(.white)
+                            .cornerRadius(10)
                         }
-                        .padding()
-                        .background(Color.blue)
-                        .foregroundColor(.white)
-                        .cornerRadius(10)
+                        .disabled(clipboardContent.isEmpty)
+
+                        // Password button
+                        Button(action: { showingPasswordSheet = true }) {
+                            VStack(spacing: 6) {
+                                Image(systemName: "key.fill")
+                                    .font(.title)
+                                Text("Password")
+                                    .font(.caption)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.blue)
+                            .foregroundColor(.white)
+                            .cornerRadius(10)
+                        }
                     }
 
-                    Text("Securely type passwords without showing on screen")
+                    Text("Paste types clipboard content, Password opens secure entry")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -171,6 +206,23 @@ struct KeyboardView: View {
         bleManager.sendText(textInput)
         textInput = ""
         isTextFieldFocused = false
+    }
+
+    private func pasteAndSend() {
+        guard !clipboardContent.isEmpty else { return }
+        bleManager.sendText(clipboardContent)
+    }
+
+    private func updateClipboard() {
+        clipboardContent = UIPasteboard.general.string ?? ""
+    }
+
+    private var clipboardPreview: String {
+        let trimmed = clipboardContent.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.count > 20 {
+            return String(trimmed.prefix(20)) + "..."
+        }
+        return trimmed
     }
 }
 
