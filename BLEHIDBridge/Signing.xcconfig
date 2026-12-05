@@ -1,0 +1,8 @@
+// Signing for builds that run on a phone.
+//
+// The development team is an account identifier, so it is not kept in the
+// repository. Put your own in Signing.local.xcconfig beside this file (ignored
+// by Git; copy Signing.local.xcconfig.example). Simulator builds need neither.
+
+DEVELOPMENT_TEAM =
+#include? "Signing.local.xcconfig"

@@ -54,7 +54,52 @@ enum CommandType: UInt8 {
     case gpioState = 0x87
 
     // Status
+    // FIDO2 audit log
+    case fidoLogInfo = 0xD0
+    case fidoLogGet = 0xD1
+    case fidoLogInfoResp = 0xD2
+    case fidoLogRecord = 0xD3
+    case timeSync = 0xD4
+    case timeState = 0xD5
+    case timeAnchorGet = 0xD6
+    case timeAnchor = 0xD7
+    case fidoLogEvent = 0xD8
+    case ctapFrag = 0xDA
+    case ctapResp = 0xDB
+    case uvSet = 0xDC
+    case uvRequest = 0xDD
+    case uvResult = 0xDE
+
     case status = 0xE0
+
+    // Secure element (docs/SECURE-ELEMENT-BLE.md in the firmware repository)
+    case seInfo = 0xE8
+    case seInfoResp = 0xE9
+    case seChallenge = 0xEA
+    case seChallengeResp = 0xEB
+    case sePubkey = 0xEC
+    case sePubkeyResp = 0xED
+
+    // Status light settings (docs/STATUS-LIGHT.md in the firmware repository)
+    case lightGet = 0xEE
+    case lightSet = 0xEF
+    case lightState = 0xF0
+
+    // The sign-in log's new format (docs/AUDIT-LOG-TOUCHLESS.md, section 4,
+    // in the firmware repository). Requests only on a connection holding the
+    // PIN session; the pushes come only to the connection that announced it.
+    case logFormat = 0xF1
+    case logStats = 0xF2
+    case logStatsGet = 0xF3
+    case logUpdatedGet = 0xF4
+    case logUpdated = 0xF5
+    case logBurstGet = 0xF6
+    case logBurst = 0xF7
+    case logSitesGet = 0xF8
+    case logSite = 0xF9
+    case logRecordPush = 0xFA
+    case logBurstPush = 0xFB
+
     case error = 0xFF
 }
 
@@ -226,6 +271,10 @@ enum StatusCode: UInt8 {
     case usbBusy = 0x04
     case usbFailed = 0x05
     case invalidData = 0x06
+    /// The sign-in log is not readable yet: ask again a little later.
+    case notReady = 0x07
+    /// Not an error: the phone's CTAP request now waits for a press.
+    case pressNeeded = 0x08
 
     var description: String {
         switch self {
@@ -236,6 +285,8 @@ enum StatusCode: UInt8 {
         case .usbBusy: return "USB busy"
         case .usbFailed: return "USB failed"
         case .invalidData: return "Invalid data"
+        case .notReady: return "Not ready"
+        case .pressNeeded: return "Waiting for a press"
         }
     }
 }
@@ -275,282 +326,144 @@ struct GPIOState {
 // MARK: - Protocol Implementation
 
 class HIDProtocol {
-
-    // MARK: - Header Building
-
-    private func buildHeader(type: CommandType, payloadLength: UInt8) -> Data {
-        return Data([type.rawValue, payloadLength])
+    private func modifiers(_ values: [KeyModifier]) -> Int64 {
+        Int64(values.reduce(UInt8(0)) { $0 | $1.rawValue })
     }
-
-    // MARK: - Mouse Commands
 
     func buildMouseMove(dx: Int16, dy: Int16) -> Data {
-        var data = buildHeader(type: .mouseMove, payloadLength: 4)
-        withUnsafeBytes(of: dx.littleEndian) { data.append(contentsOf: $0) }
-        withUnsafeBytes(of: dy.littleEndian) { data.append(contentsOf: $0) }
-        return data
+        RustProtocol.encode(.mouseMove, Int64(dx), Int64(dy))
     }
-
     func buildMouseClick(button: MouseButton, action: MouseAction) -> Data {
-        var data = buildHeader(type: .mouseClick, payloadLength: 2)
-        data.append(button.rawValue)
-        data.append(action.rawValue)
-        return data
+        RustProtocol.encode(.mouseClick, Int64(button.rawValue), Int64(action.rawValue))
     }
-
     func buildMouseScroll(vertical: Int8, horizontal: Int8) -> Data {
-        var data = buildHeader(type: .mouseScroll, payloadLength: 2)
-        data.append(UInt8(bitPattern: vertical))
-        data.append(UInt8(bitPattern: horizontal))
-        return data
+        RustProtocol.encode(.mouseScroll, Int64(vertical), Int64(horizontal))
     }
-
-    func buildDragStart() -> Data {
-        return buildHeader(type: .mouseDragStart, payloadLength: 0)
-    }
-
-    func buildDragEnd() -> Data {
-        return buildHeader(type: .mouseDragEnd, payloadLength: 0)
-    }
-
-    // MARK: - Keyboard Commands
-
+    func buildDragStart() -> Data { RustProtocol.encode(.mouseDragStart) }
+    func buildDragEnd() -> Data { RustProtocol.encode(.mouseDragEnd) }
     func buildKeyboardType(text: String, modifiers: [KeyModifier]) -> Data {
-        let textData = text.data(using: .utf8) ?? Data()
-        let textLength = min(textData.count, 64)
-
-        var data = buildHeader(type: .keyboardType, payloadLength: UInt8(2 + textLength))
-
-        // Combine modifiers
-        let modValue = modifiers.reduce(UInt8(0)) { $0 | $1.rawValue }
-        data.append(modValue)
-        data.append(UInt8(textLength))
-        data.append(textData.prefix(textLength))
-
-        return data
+        RustProtocol.encode(.keyboardType, self.modifiers(modifiers), data: Data(text.utf8))
     }
-
     func buildKeyboardKey(keycode: UInt8, modifiers: [KeyModifier], action: KeyAction) -> Data {
-        var data = buildHeader(type: .keyboardKey, payloadLength: 3)
-
-        let modValue = modifiers.reduce(UInt8(0)) { $0 | $1.rawValue }
-        data.append(modValue)
-        data.append(keycode)
-        data.append(action.rawValue)
-
-        return data
+        RustProtocol.encode(.keyboardKey, self.modifiers(modifiers), Int64(keycode), Int64(action.rawValue))
     }
-
     func buildKeyboardCombo(modifiers: [KeyModifier], keycodes: [UInt8]) -> Data {
-        let keyCount = min(keycodes.count, 6)
-        var data = buildHeader(type: .keyboardCombo, payloadLength: UInt8(2 + keyCount))
-
-        let modValue = modifiers.reduce(UInt8(0)) { $0 | $1.rawValue }
-        data.append(modValue)
-        data.append(UInt8(keyCount))
-        for i in 0..<keyCount {
-            data.append(keycodes[i])
-        }
-
-        return data
+        RustProtocol.encode(.keyboardCombo, self.modifiers(modifiers), data: Data(keycodes))
     }
-
-    // MARK: - Media Key Commands
-
     func buildMediaKey(key: MediaKey, action: MediaKeyAction = .tap) -> Data {
-        var data = buildHeader(type: .mediaKey, payloadLength: 3)
-
-        // Usage ID as 16-bit little-endian
-        withUnsafeBytes(of: key.rawValue.littleEndian) { data.append(contentsOf: $0) }
-        data.append(action.rawValue)
-
-        return data
+        RustProtocol.encode(.mediaKey, Int64(key.rawValue), Int64(action.rawValue))
+    }
+    func buildFidoLogInfo() -> Data { RustProtocol.encode(.fidoLogInfo) }
+    func buildFidoLogGet(index: UInt16) -> Data { RustProtocol.encode(.fidoLogGet, Int64(index)) }
+    func buildTimeSync(unixSeconds: UInt32, millis: UInt16) -> Data {
+        RustProtocol.encode(.timeSync, Int64(unixSeconds), Int64(min(millis, 999)))
+    }
+    func buildTimeAnchorGet(index: UInt8) -> Data { RustProtocol.encode(.timeAnchorGet, Int64(index)) }
+    func buildUVSet(enabled: Bool) -> Data { RustProtocol.encode(.uvSet, enabled ? 1 : 0) }
+    func buildUVResult(id: UInt8, approved: Bool) -> Data {
+        RustProtocol.encode(.uvResult, Int64(id), approved ? 1 : 0)
+    }
+    func buildCtapFrag(offset: Int, total: Int, chunk: Data) -> Data {
+        RustProtocol.encode(.ctapFrag, Int64(offset), Int64(total), data: chunk)
     }
 
-    // MARK: - Control Commands
+    // Sign-in log, new format. Slots are 0...15, halves 0...1, site entries
+    // 0...7; a value outside them is turned away here, never sent.
+    func buildLogFormat() -> Data { RustProtocol.encode(.logFormat, 2) }
+    func buildLogStatsGet() -> Data { RustProtocol.encode(.logStatsGet) }
+    func buildLogUpdatedGet(since: UInt32, fromSeq: UInt32) -> Data {
+        RustProtocol.encode(.logUpdatedGet, Int64(since), Int64(fromSeq))
+    }
+    func buildLogBurstGet(index: UInt8, part: UInt8) -> Data? {
+        guard index <= 15, part <= 1 else { return nil }
+        return RustProtocol.encode(.logBurstGet, Int64(index), Int64(part))
+    }
+    func buildLogSitesGet(index: UInt8, entry: UInt8) -> Data? {
+        guard index <= 15, entry <= 7 else { return nil }
+        return RustProtocol.encode(.logSitesGet, Int64(index), Int64(entry))
+    }
+
+    // Secure element. The replies are parsed by HIDHopSecureElement (VaultKit).
+    func buildSecureElementInfo() -> Data { RustProtocol.encode(.seInfo) }
+    /// Nil unless the slot is 0...15 and the challenge exactly 32 bytes. The
+    /// slot can come from a dongle's own report, so a value the element does
+    /// not have is turned away here instead of being trusted or sent.
+    func buildSecureElementChallenge(slot: UInt8, challenge: Data) -> Data? {
+        guard slot <= 15, challenge.count == 32 else { return nil }
+        return RustProtocol.encode(.seChallenge, Int64(slot), data: challenge)
+    }
+    func buildSecureElementPublicKey(slot: UInt8) -> Data? {
+        guard slot <= 15 else { return nil }
+        return RustProtocol.encode(.sePubkey, Int64(slot))
+    }
+
+    // Status light. The reply is parsed by HIDHopStatusLight (VaultKit).
+    func buildStatusLightGet() -> Data { RustProtocol.encode(.lightGet) }
+    /// Nil unless both values are ones the firmware defines (mode 0...3,
+    /// motion 0...1), so an undefined setting is never sent.
+    func buildStatusLightSet(mode: UInt8, motion: UInt8) -> Data? {
+        guard mode <= 3, motion <= 1 else { return nil }
+        return RustProtocol.encode(.lightSet, Int64(mode), Int64(motion))
+    }
 
     func buildPing() -> Data {
-        var data = buildHeader(type: .ping, payloadLength: 8)
-
-        // Use truncated timestamp (wraps every ~49 days, but fine for ping)
         let timestamp = UInt32(truncatingIfNeeded: UInt64(Date().timeIntervalSince1970 * 1000))
-        let sequence = UInt32.random(in: 0...UInt32.max)
-
-        withUnsafeBytes(of: timestamp.littleEndian) { data.append(contentsOf: $0) }
-        withUnsafeBytes(of: sequence.littleEndian) { data.append(contentsOf: $0) }
-
-        return data
+        return RustProtocol.encode(.ping, Int64(timestamp), Int64(UInt32.random(in: 0...UInt32.max)))
     }
-
-    func buildGetInfo() -> Data {
-        return buildHeader(type: .getInfo, payloadLength: 0)
-    }
-
-    // MARK: - Configuration Commands
-
-    func buildSetName(name: String) -> Data {
-        let nameData = name.data(using: .utf8) ?? Data()
-        let nameLength = min(nameData.count, 20)  // MAX_DEVICE_NAME_LENGTH
-
-        var data = buildHeader(type: .setName, payloadLength: UInt8(1 + nameLength))
-        data.append(UInt8(nameLength))
-        data.append(nameData.prefix(nameLength))
-
-        return data
-    }
-
-    func buildGetName() -> Data {
-        return buildHeader(type: .getName, payloadLength: 0)
-    }
-
-    func buildSetPin(pin: String) -> Data {
-        let pinData = pin.data(using: .utf8) ?? Data()
-        let pinLength = min(pinData.count, 8)  // MAX_PIN_LENGTH
-
-        var data = buildHeader(type: .setPin, payloadLength: UInt8(1 + pinLength))
-        data.append(UInt8(pinLength))
-        data.append(pinData.prefix(pinLength))
-
-        return data
-    }
-
-    func buildClearPin() -> Data {
-        var data = buildHeader(type: .setPin, payloadLength: 1)
-        data.append(0)  // length = 0 means clear PIN
-        return data
-    }
-
-    func buildVerifyPin(pin: String) -> Data {
-        let pinData = pin.data(using: .utf8) ?? Data()
-        let pinLength = min(pinData.count, 8)
-
-        var data = buildHeader(type: .verifyPin, payloadLength: UInt8(1 + pinLength))
-        data.append(UInt8(pinLength))
-        data.append(pinData.prefix(pinLength))
-
-        return data
-    }
-
-    // MARK: - GPIO Commands
-
-    /// Set a single LED (index 0-2) or all LEDs (index 0xFF with bitmask)
+    func buildGetInfo() -> Data { RustProtocol.encode(.getInfo) }
+    func buildSetName(name: String) -> Data { RustProtocol.encode(.setName, data: Data(name.utf8)) }
+    func buildGetName() -> Data { RustProtocol.encode(.getName) }
+    func buildSetPin(pin: String) -> Data { RustProtocol.encode(.setPin, data: Data(pin.utf8)) }
+    func buildClearPin() -> Data { RustProtocol.encode(.setPin) }
+    func buildVerifyPin(pin: String) -> Data { RustProtocol.encode(.verifyPin, data: Data(pin.utf8)) }
     func buildSetLed(index: UInt8, state: UInt8) -> Data {
-        var data = buildHeader(type: .gpioSetLed, payloadLength: 2)
-        data.append(index)
-        data.append(state)
-        return data
+        RustProtocol.encode(.gpioSetLed, Int64(index), Int64(state))
     }
-
-    /// Set a single relay (index 0-6) or all relays (index 0xFF with bitmask)
     func buildSetRelay(index: UInt8, state: UInt8) -> Data {
-        var data = buildHeader(type: .gpioSetRelay, payloadLength: 2)
-        data.append(index)
-        data.append(state)
-        return data
+        RustProtocol.encode(.gpioSetRelay, Int64(index), Int64(state))
     }
-
-    /// Request all GPIO state
-    func buildGetGpioState() -> Data {
-        return buildHeader(type: .gpioGetAll, payloadLength: 0)
-    }
-
-    /// Request LED state only
-    func buildGetLedState() -> Data {
-        return buildHeader(type: .gpioGetLed, payloadLength: 0)
-    }
-
-    /// Request relay state only
-    func buildGetRelayState() -> Data {
-        return buildHeader(type: .gpioGetRelay, payloadLength: 0)
-    }
-
-    /// Request digital input state
-    func buildReadDigitalInputs() -> Data {
-        return buildHeader(type: .gpioReadDin, payloadLength: 0)
-    }
-
-    /// Request analog input values
-    func buildReadAnalogInputs() -> Data {
-        return buildHeader(type: .gpioReadAin, payloadLength: 0)
-    }
-
-    // MARK: - Response Parsing
+    func buildGetGpioState() -> Data { RustProtocol.encode(.gpioGetAll) }
+    func buildGetLedState() -> Data { RustProtocol.encode(.gpioGetLed) }
+    func buildGetRelayState() -> Data { RustProtocol.encode(.gpioGetRelay) }
+    func buildReadDigitalInputs() -> Data { RustProtocol.encode(.gpioReadDin) }
+    func buildReadAnalogInputs() -> Data { RustProtocol.encode(.gpioReadAin) }
 
     func parseResponse(_ data: Data) -> String? {
-        guard data.count >= 2 else { return nil }
+        guard let response = RustProtocol.decode(data) else { return nil }
+        return describe(response)
+    }
 
-        let type = data[0]
-        let length = data[1]
-
-        guard data.count >= Int(length) + 2 else { return nil }
-
-        switch type {
+    func describe(_ response: RustResponse) -> String {
+        let v = response.values
+        switch response.command {
         case CommandType.status.rawValue:
-            guard data.count >= 4 else { return nil }
-            let statusCode = StatusCode(rawValue: data[2]) ?? .unknownCmd
-            let originalCmd = data[3]
-            let cmdName = commandName(for: originalCmd)
-            return "\(cmdName): \(statusCode.description)"
-
+            let statusCode = StatusCode(rawValue: UInt8(v[0])) ?? .unknownCmd
+            return "\(commandName(for: UInt8(v[1]))): \(statusCode.description)"
         case CommandType.pong.rawValue:
             return "Pong received"
-
         case CommandType.infoResponse.rawValue:
-            guard data.count >= 10 else { return nil }
-            let vMajor = data[2]
-            let vMinor = data[3]
-            let usbConnected = data[4] != 0
-            let sessionActive = data[5] != 0
-            let uptime = UInt32(data[6]) | (UInt32(data[7]) << 8) |
-                         (UInt32(data[8]) << 16) | (UInt32(data[9]) << 24)
-            return "Version \(vMajor).\(vMinor), USB: \(usbConnected), Session: \(sessionActive), Uptime: \(uptime)s"
-
+            return "Version \(v[0]).\(v[1]), USB: \(v[2] != 0), Session: \(v[3] != 0), Uptime: \(v[4])s"
         case CommandType.pinResult.rawValue:
-            guard data.count >= 4 else { return nil }
-            let success = data[2] != 0
-            let attemptsLeft = data[3]
-            if success {
-                return "PIN verified successfully"
-            } else {
-                return "PIN incorrect, \(attemptsLeft) attempts remaining"
-            }
-
+            return v[0] != 0 ? "PIN verified successfully" : "PIN incorrect, \(v[1]) attempts remaining"
         case CommandType.nameResponse.rawValue:
-            guard data.count >= 3 else { return nil }
-            let nameLen = Int(data[2])
-            guard data.count >= 3 + nameLen else { return nil }
-            let nameData = data.subdata(in: 3..<(3 + nameLen))
-            let name = String(data: nameData, encoding: .utf8) ?? "?"
-            return "Device name: \(name)"
-
+            return "Device name: \(String(data: response.text, encoding: .utf8) ?? "?")"
         case CommandType.gpioState.rawValue:
-            guard data.count >= 9 else { return nil }  // 2 header + 7 payload
-            let ledState = data[2]
-            let relayState = data[3]
-            let dinState = data[4]
-            let ain0 = UInt16(data[5]) | (UInt16(data[6]) << 8)
-            let ain1 = UInt16(data[7]) | (UInt16(data[8]) << 8)
-            return "GPIO: LEDs=0x\(String(format: "%02X", ledState)), Relays=0x\(String(format: "%02X", relayState)), DIN=0x\(String(format: "%02X", dinState)), AIN0=\(ain0), AIN1=\(ain1)"
-
+            return "GPIO: LEDs=0x\(String(format: "%02X", v[0])), Relays=0x\(String(format: "%02X", v[1])), DIN=0x\(String(format: "%02X", v[2])), AIN0=\(v[3]), AIN1=\(v[4])"
         default:
-            return "Unknown response: 0x\(String(format: "%02X", type))"
+            return "Unknown response: 0x\(String(format: "%02X", response.command))"
         }
     }
 
-    /// Parse GPIO state response into GPIOState struct
     func parseGpioState(_ data: Data) -> GPIOState? {
-        guard data.count >= 9,
-              data[0] == CommandType.gpioState.rawValue else {
-            return nil
-        }
+        guard let response = RustProtocol.decode(data) else { return nil }
+        return gpioState(response)
+    }
 
-        var state = GPIOState()
-        state.ledState = data[2]
-        state.relayState = data[3]
-        state.dinState = data[4]
-        state.ain0Value = UInt16(data[5]) | (UInt16(data[6]) << 8)
-        state.ain1Value = UInt16(data[7]) | (UInt16(data[8]) << 8)
-        return state
+    func gpioState(_ response: RustResponse) -> GPIOState? {
+        guard response.command == CommandType.gpioState.rawValue else { return nil }
+        let v = response.values
+        return GPIOState(ledState: UInt8(v[0]), relayState: UInt8(v[1]), dinState: UInt8(v[2]),
+                         ain0Value: UInt16(v[3]), ain1Value: UInt16(v[4]))
     }
 
     private func commandName(for cmd: UInt8) -> String {

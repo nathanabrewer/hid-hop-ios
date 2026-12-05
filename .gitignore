@@ -20,3 +20,10 @@ Podfile.lock
 # Claude
 .claude/
 CLAUDE.md
+
+# Rust build outputs (source and Cargo.lock are shared with Android)
+target/
+BLEHIDBridge/com.apple.DeveloperTools/
+
+# Signing: the development team stays on the machine that builds (see BLEHIDBridge/Signing.xcconfig)
+BLEHIDBridge/Signing.local.xcconfig
