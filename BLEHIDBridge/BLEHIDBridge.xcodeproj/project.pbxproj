@@ -3,10 +3,18 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F001 = {isa = PBXBuildFile; fileRef = F101; };
+		F002 = {isa = PBXBuildFile; fileRef = F102; };
+		F004 = {isa = PBXBuildFile; fileRef = F104; };
+		F003 = {isa = PBXBuildFile; fileRef = F103; };
+		F010 = {isa = PBXBuildFile; fileRef = F110; };
+		S001 /* SecureElementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = S101 /* SecureElementView.swift */; };
+		S020 /* HIDHopSecureElement in Frameworks */ = {isa = PBXBuildFile; productRef = S021 /* HIDHopSecureElement */; };
+		L020 /* HIDHopStatusLight in Frameworks */ = {isa = PBXBuildFile; productRef = L021 /* HIDHopStatusLight */; };
 		001 /* BLEHIDBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101 /* BLEHIDBridgeApp.swift */; };
 		002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102 /* ContentView.swift */; };
 		003 /* TouchpadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 103 /* TouchpadView.swift */; };
@@ -19,9 +27,54 @@
 		010 /* AccelerometerPadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111 /* AccelerometerPadView.swift */; };
 		4E7350EC2EDE82FC009DC493 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4E7350EB2EDE82FC009DC493 /* Assets.xcassets */; };
 		4E7350EE2EDF3D48009DC493 /* GPIOControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E7350ED2EDF3D48009DC493 /* GPIOControlView.swift */; };
+		R001 /* RustProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = R101; };
+		V001 /* VaultSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = V101 /* VaultSession.swift */; };
+		V002 /* VaultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = V102 /* VaultViews.swift */; };
+		V003 /* VaultItemViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = V103 /* VaultItemViews.swift */; };
+		V004 /* VaultSetupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = V104 /* VaultSetupViews.swift */; };
+		V007 /* VaultBackupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = V107 /* VaultBackupViews.swift */; };
+		V005 /* VaultScanViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = V105 /* VaultScanViews.swift */; };
+		V006 /* VaultOnboardingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = V106 /* VaultOnboardingViews.swift */; };
+		V020 /* HIDHopVault in Frameworks */ = {isa = PBXBuildFile; productRef = V021 /* HIDHopVault */; };
+		V030 /* HIDHopCard in Frameworks */ = {isa = PBXBuildFile; productRef = V031 /* HIDHopCard */; };
+		C001 /* CardDemoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C101 /* CardDemoView.swift */; };
+		A001 /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101 /* CredentialProviderViewController.swift */; };
+		A020 /* HIDHopVault in Frameworks */ = {isa = PBXBuildFile; productRef = A021 /* HIDHopVault */; };
+		A030 /* HIDHopAutoFill.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A100 /* HIDHopAutoFill.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		A040 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 600 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A400;
+			remoteInfo = HIDHopAutoFill;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A403 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A030 /* HIDHopAutoFill.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		X100 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		F101 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeySlotProtocol.swift; sourceTree = "<group>"; };
+		F102 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityKeyManager.swift; sourceTree = "<group>"; };
+		F104 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FidoPinClient.swift; sourceTree = "<group>"; };
+		F103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityKeysView.swift; sourceTree = "<group>"; };
+		F110 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityExperience.swift; sourceTree = "<group>"; };
+		S101 /* SecureElementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureElementView.swift; sourceTree = "<group>"; };
 		100 /* BLEHIDBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BLEHIDBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		101 /* BLEHIDBridgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEHIDBridgeApp.swift; sourceTree = "<group>"; };
 		102 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -36,6 +89,20 @@
 		111 /* AccelerometerPadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccelerometerPadView.swift; sourceTree = "<group>"; };
 		4E7350EB2EDE82FC009DC493 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4E7350ED2EDF3D48009DC493 /* GPIOControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPIOControlView.swift; sourceTree = "<group>"; };
+		R101 /* RustProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RustProtocol.swift; sourceTree = "<group>"; };
+		V101 /* VaultSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultSession.swift; sourceTree = "<group>"; };
+		V102 /* VaultViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultViews.swift; sourceTree = "<group>"; };
+		V103 /* VaultItemViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultItemViews.swift; sourceTree = "<group>"; };
+		V104 /* VaultSetupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultSetupViews.swift; sourceTree = "<group>"; };
+		V107 /* VaultBackupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultBackupViews.swift; sourceTree = "<group>"; };
+		V105 /* VaultScanViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultScanViews.swift; sourceTree = "<group>"; };
+		V106 /* VaultOnboardingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultOnboardingViews.swift; sourceTree = "<group>"; };
+		C101 /* CardDemoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDemoView.swift; sourceTree = "<group>"; };
+		C102 /* BLEHIDBridge.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BLEHIDBridge.entitlements; sourceTree = "<group>"; };
+		A100 /* HIDHopAutoFill.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HIDHopAutoFill.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A101 /* CredentialProviderViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialProviderViewController.swift; sourceTree = "<group>"; };
+		A102 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A103 /* HIDHopAutoFill.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HIDHopAutoFill.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -43,6 +110,18 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				V020 /* HIDHopVault in Frameworks */,
+				V030 /* HIDHopCard in Frameworks */,
+				S020 /* HIDHopSecureElement in Frameworks */,
+				L020 /* HIDHopStatusLight in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A200 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A020 /* HIDHopVault in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -53,6 +132,8 @@
 			isa = PBXGroup;
 			children = (
 				301 /* BLEHIDBridge */,
+				A300 /* AutoFill */,
+				X100 /* Signing.xcconfig */,
 				302 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -63,10 +144,12 @@
 				4E7350EB2EDE82FC009DC493 /* Assets.xcassets */,
 				101 /* BLEHIDBridgeApp.swift */,
 				303 /* Views */,
+				V300 /* Vault */,
 				304 /* Services */,
 				305 /* Models */,
 				306 /* Resources */,
 				109 /* Info.plist */,
+				C102 /* BLEHIDBridge.entitlements */,
 			);
 			path = BLEHIDBridge;
 			sourceTree = "<group>";
@@ -75,6 +158,7 @@
 			isa = PBXGroup;
 			children = (
 				100 /* BLEHIDBridge.app */,
+				A100 /* HIDHopAutoFill.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -82,6 +166,10 @@
 		303 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				F103,
+				F110,
+				S101 /* SecureElementView.swift */,
+				C101 /* CardDemoView.swift */,
 				111 /* AccelerometerPadView.swift */,
 				4E7350ED2EDF3D48009DC493 /* GPIOControlView.swift */,
 				102 /* ContentView.swift */,
@@ -93,10 +181,28 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
+		V300 /* Vault */ = {
+			isa = PBXGroup;
+			children = (
+				V101 /* VaultSession.swift */,
+				V102 /* VaultViews.swift */,
+				V103 /* VaultItemViews.swift */,
+				V104 /* VaultSetupViews.swift */,
+				V107 /* VaultBackupViews.swift */,
+				V105 /* VaultScanViews.swift */,
+				V106 /* VaultOnboardingViews.swift */,
+			);
+			path = Vault;
+			sourceTree = "<group>";
+		};
 		304 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				F101,
+				F102,
+				F104,
 				107 /* BLEManager.swift */,
+				R101 /* RustProtocol.swift */,
 				108 /* HIDProtocol.swift */,
 				110 /* MotionManager.swift */,
 			);
@@ -117,6 +223,16 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		A300 /* AutoFill */ = {
+			isa = PBXGroup;
+			children = (
+				A101 /* CredentialProviderViewController.swift */,
+				A102 /* Info.plist */,
+				A103 /* HIDHopAutoFill.entitlements */,
+			);
+			path = AutoFill;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -124,18 +240,47 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 500 /* Build configuration list for PBXNativeTarget "BLEHIDBridge" */;
 			buildPhases = (
+				R400 /* Build Rust Core */,
 				401 /* Sources */,
 				200 /* Frameworks */,
 				402 /* Resources */,
+				A403 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A041 /* PBXTargetDependency */,
+			);
+			name = BLEHIDBridge;
+			packageProductDependencies = (
+				V021 /* HIDHopVault */,
+				V031 /* HIDHopCard */,
+				S021 /* HIDHopSecureElement */,
+				L021 /* HIDHopStatusLight */,
+			);
+			productName = BLEHIDBridge;
+			productReference = 100 /* BLEHIDBridge.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A400 /* HIDHopAutoFill */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A500 /* Build configuration list for PBXNativeTarget "HIDHopAutoFill" */;
+			buildPhases = (
+				A401 /* Sources */,
+				A200 /* Frameworks */,
+				A402 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = BLEHIDBridge;
-			productName = BLEHIDBridge;
-			productReference = 100 /* BLEHIDBridge.app */;
-			productType = "com.apple.product-type.application";
+			name = HIDHopAutoFill;
+			packageProductDependencies = (
+				A021 /* HIDHopVault */,
+			);
+			productName = HIDHopAutoFill;
+			productReference = A100 /* HIDHopAutoFill.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -150,6 +295,9 @@
 					400 = {
 						CreatedOnToolsVersion = 15.0;
 					};
+					A400 = {
+						CreatedOnToolsVersion = 15.0;
+					};
 				};
 			};
 			buildConfigurationList = 601 /* Build configuration list for PBXProject "BLEHIDBridge" */;
@@ -161,11 +309,15 @@
 				Base,
 			);
 			mainGroup = 300;
+			packageReferences = (
+				V022 /* XCLocalSwiftPackageReference "../VaultKit" */,
+			);
 			productRefGroup = 302 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				400 /* BLEHIDBridge */,
+				A400 /* HIDHopAutoFill */,
 			);
 		};
 /* End PBXProject section */
@@ -179,13 +331,49 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A402 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+        R400 /* Build Rust Core */ = {
+            isa = PBXShellScriptBuildPhase;
+            alwaysOutOfDate = 1;
+            buildActionMask = 2147483647;
+            files = ();
+            inputPaths = ();
+            outputPaths = ("$(BUILT_PRODUCTS_DIR)/libhidhop_core.a",);
+            name = "Build Rust Core";
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/bash;
+            shellScript = "bash \"$SRCROOT/../scripts/build-rust-ios.sh\"";
+        };
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		401 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F001,
+				F002,
+				F003,
+				F004,
+				F010,
+				S001 /* SecureElementView.swift in Sources */,
+				C001 /* CardDemoView.swift in Sources */,
+				V001 /* VaultSession.swift in Sources */,
+				V002 /* VaultViews.swift in Sources */,
+				V003 /* VaultItemViews.swift in Sources */,
+				V004 /* VaultSetupViews.swift in Sources */,
+				V007 /* VaultBackupViews.swift in Sources */,
+				V005 /* VaultScanViews.swift in Sources */,
+				V006 /* VaultOnboardingViews.swift in Sources */,
 				001 /* BLEHIDBridgeApp.swift in Sources */,
 				4E7350EE2EDF3D48009DC493 /* GPIOControlView.swift in Sources */,
 				002 /* ContentView.swift in Sources */,
@@ -195,16 +383,64 @@
 				006 /* SettingsView.swift in Sources */,
 				007 /* BLEManager.swift in Sources */,
 				008 /* HIDProtocol.swift in Sources */,
+				R001 /* RustProtocol.swift in Sources */,
 				009 /* MotionManager.swift in Sources */,
 				010 /* AccelerometerPadView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A401 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A001 /* CredentialProviderViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A041 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A400 /* HIDHopAutoFill */;
+			targetProxy = A040 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		V022 /* XCLocalSwiftPackageReference "../VaultKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../VaultKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		V021 /* HIDHopVault */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HIDHopVault;
+		};
+		V031 /* HIDHopCard */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HIDHopCard;
+		};
+		S021 /* HIDHopSecureElement */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HIDHopSecureElement;
+		};
+		L021 /* HIDHopStatusLight */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HIDHopStatusLight;
+		};
+		A021 /* HIDHopVault */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HIDHopVault;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		700 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = X100 /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -238,7 +474,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = 2T95U247C9;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -270,6 +505,7 @@
 		};
 		701 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = X100 /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -303,7 +539,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = 2T95U247C9;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -329,8 +564,14 @@
 		702 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/BLEHIDBridge/RustBridge.h";
+                HEADER_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../shared/hidhop-core/include";
+                LIBRARY_SEARCH_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+                OTHER_LDFLAGS = "$(inherited) -lhidhop_core -liconv";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = BLEHIDBridge/BLEHIDBridge.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -338,8 +579,10 @@
 				INFOPLIST_FILE = BLEHIDBridge/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "HID-HOP";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HID-HOP uses Bluetooth to connect to your HID-HOP dongle and send keyboard, mouse, and media commands.";
-				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "HID-HOP uses Bluetooth to connect to your HID-HOP dongle and send keyboard, mouse, and media commands.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HID-HOP uses Bluetooth only to talk to your HID-HOP dongle: to type logins from your vault, to use this phone as the computer's keyboard and mouse, and to manage the dongle's security key and sign-in log.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "HID-HOP uses Bluetooth only to talk to your HID-HOP dongle: to type logins from your vault, to use this phone as the computer's keyboard and mouse, and to manage the dongle's security key and sign-in log.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "HID-HOP uses the camera to scan the QR code a site shows when you set up one-time codes.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "HID-HOP uses Face ID to open your vault and confirm changes to it, and, if you turn it on, to approve a security key sign-in from this phone.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -360,8 +603,14 @@
 		703 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/BLEHIDBridge/RustBridge.h";
+                HEADER_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../shared/hidhop-core/include";
+                LIBRARY_SEARCH_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+                OTHER_LDFLAGS = "$(inherited) -lhidhop_core -liconv";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = BLEHIDBridge/BLEHIDBridge.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -369,8 +618,10 @@
 				INFOPLIST_FILE = BLEHIDBridge/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "HID-HOP";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HID-HOP uses Bluetooth to connect to your HID-HOP dongle and send keyboard, mouse, and media commands.";
-				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "HID-HOP uses Bluetooth to connect to your HID-HOP dongle and send keyboard, mouse, and media commands.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "HID-HOP uses Bluetooth only to talk to your HID-HOP dongle: to type logins from your vault, to use this phone as the computer's keyboard and mouse, and to manage the dongle's security key and sign-in log.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "HID-HOP uses Bluetooth only to talk to your HID-HOP dongle: to type logins from your vault, to use this phone as the computer's keyboard and mouse, and to manage the dongle's security key and sign-in log.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "HID-HOP uses the camera to scan the QR code a site shows when you set up one-time codes.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "HID-HOP uses Face ID to open your vault and confirm changes to it, and, if you turn it on, to approve a security key sign-in from this phone.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -382,6 +633,56 @@
 				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.brewer.hidhop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A702 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AutoFill/HIDHopAutoFill.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AutoFill/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "HID-HOP";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "HID-HOP uses Face ID to open your vault and fill a login.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brewer.hidhop.autofill;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A703 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AutoFill/HIDHopAutoFill.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = AutoFill/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "HID-HOP";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "HID-HOP uses Face ID to open your vault and fill a login.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brewer.hidhop.autofill;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -405,6 +706,15 @@
 			buildConfigurations = (
 				700 /* Debug */,
 				701 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A500 /* Build configuration list for PBXNativeTarget "HIDHopAutoFill" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A702 /* Debug */,
+				A703 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

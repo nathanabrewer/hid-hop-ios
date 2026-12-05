@@ -1,0 +1,9 @@
+[workspace]
+members = ["protocol", "ffi", "authenticator", "authenticator-ffi"]
+resolver = "2"
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+

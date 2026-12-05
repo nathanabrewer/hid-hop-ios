@@ -1,0 +1,13 @@
+[package]
+name = "hidhop-authenticator-ffi"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "hidhop_authenticator"
+crate-type = ["staticlib"]
+test = false
+bench = false
+
+[dependencies]
+hidhop-authenticator = { path = "../authenticator" }

@@ -1,0 +1,641 @@
+diff --git a/RUST_CORE.md b/RUST_CORE.md
+new file mode 100644
+index 0000000..8449250
+--- /dev/null
++++ b/RUST_CORE.md
+@@ -0,0 +1,20 @@
++# Shared Rust protocol prototype
++
++The command builders and response parser now call the Rust core through JNI.
++The core source is shared with the iOS fork; it is not copied into this checkout.
++
++```sh
++./gradlew :app:assembleDebug -PhidhopCoreDir=/absolute/path/to/ios-fork/shared/hidhop-core
++```
++
++Set `sdk.dir` in `local.properties` to your Android SDK. Required: Java 21,
++SDK 35, NDK 28.2.13676358, CMake 3.22.1, rustup with the `aarch64-linux-android`
++and `x86_64-linux-android` targets installed for `stable`.
++
++From the iOS fork, run `bash scripts/test-rust-core.sh /path/to/this-checkout`
++to execute the exact Swift/Kotlin native adapters against the shared fixtures.
++See `shared/hidhop-core/README.md` in the iOS fork for the ABI, compatibility
++limits, vault and firmware-updater seams, and build details.
++
++This prototype packages arm64-v8a and x86_64. It does not include a vault or
++firmware uploader. Native BLE and current UI remain in this app.
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 3ddcb5b..1a53778 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -6,9 +6,21 @@ plugins {
+ 
+ import java.util.Properties
+ 
++val rustCoreDir = file(providers.gradleProperty("hidhopCoreDir")
++    .orElse(providers.environmentVariable("HIDHOP_CORE_DIR"))
++    .getOrElse("../../hid-hop-ios/shared/hidhop-core")).canonicalFile
++val rustLibDir = layout.buildDirectory.dir("rustCore")
++
+ android {
+     namespace = "org.dftz.hidhop"
+     compileSdk = 35
++    ndkVersion = "28.2.13676358"
++    externalNativeBuild {
++        cmake {
++            path = file("src/main/cpp/CMakeLists.txt")
++            version = "3.22.1"
++        }
++    }
+ 
+     signingConfigs {
+         create("release") {
+@@ -27,6 +39,13 @@ android {
+ 
+     defaultConfig {
+         applicationId = "org.dftz.hidhop"
++        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
++        externalNativeBuild {
++            cmake {
++                arguments += listOf("-DHIDHOP_CORE_DIR=${rustCoreDir.absolutePath}",
++                    "-DHIDHOP_RUST_LIBS=${rustLibDir.get().asFile.absolutePath}")
++            }
++        }
+         minSdk = 31  // Android 12
+         targetSdk = 35
+         versionCode = 5
+@@ -77,3 +96,22 @@ dependencies {
+ 
+     debugImplementation(libs.androidx.ui.tooling)
+ }
++
++// Build the same source tree used by iOS; no second copy of the protocol.
++val buildRustCore by tasks.registering(Exec::class) {
++    inputs.files(fileTree(rustCoreDir) { exclude("target/**") })
++    outputs.dir(rustLibDir)
++    doFirst {
++        require(file("${rustCoreDir}/Cargo.toml").isFile) {
++            "Set -PhidhopCoreDir=/path/to/hid-hop-ios/shared/hidhop-core"
++        }
++        commandLine("bash", "${rustCoreDir}/scripts/build-android.sh",
++            androidComponents.sdkComponents.sdkDirectory.get().asFile.resolve("ndk/${android.ndkVersion}").absolutePath,
++            rustLibDir.get().asFile.absolutePath)
++    }
++}
++tasks.configureEach {
++    if (name == "preBuild" || name.startsWith("configureCMake") || name.startsWith("buildCMake")) {
++        dependsOn(buildRustCore)
++    }
++}
+diff --git a/app/proguard-rules.pro b/app/proguard-rules.pro
+index b142817..475c51c 100644
+--- a/app/proguard-rules.pro
++++ b/app/proguard-rules.pro
+@@ -15,3 +15,6 @@
+ -dontwarn com.google.errorprone.annotations.RestrictedApi
+ -dontwarn javax.annotation.Nullable
+ -dontwarn javax.annotation.concurrent.GuardedBy
++
++# JNI symbol names must survive release shrinking.
++-keep class org.dftz.hidhop.protocol.RustProtocol { *; }
+diff --git a/app/src/main/cpp/CMakeLists.txt b/app/src/main/cpp/CMakeLists.txt
+new file mode 100644
+index 0000000..f4c3dc1
+--- /dev/null
++++ b/app/src/main/cpp/CMakeLists.txt
+@@ -0,0 +1,10 @@
++cmake_minimum_required(VERSION 3.22.1)
++project(hidhop_jni C)
++add_library(hidhop_core STATIC IMPORTED)
++set_target_properties(hidhop_core PROPERTIES
++    IMPORTED_LOCATION "${HIDHOP_RUST_LIBS}/${ANDROID_ABI}/libhidhop_core.a")
++add_library(hidhop_jni SHARED hidhop_jni.c)
++target_include_directories(hidhop_jni PRIVATE "${HIDHOP_CORE_DIR}/include")
++target_compile_options(hidhop_jni PRIVATE -Wall -Wextra -Werror)
++target_link_options(hidhop_jni PRIVATE "-Wl,-z,max-page-size=16384")
++target_link_libraries(hidhop_jni hidhop_core log android dl m)
+diff --git a/app/src/main/cpp/hidhop_jni.c b/app/src/main/cpp/hidhop_jni.c
+new file mode 100644
+index 0000000..b39193e
+--- /dev/null
++++ b/app/src/main/cpp/hidhop_jni.c
+@@ -0,0 +1,44 @@
++#include <jni.h>
++#include "hidhop_core.h"
++
++JNIEXPORT jbyteArray JNICALL
++Java_org_dftz_hidhop_protocol_RustProtocol_encodeNative(
++    JNIEnv *env, jobject self, jint command, jlong a, jlong b, jlong c, jbyteArray data) {
++    (void)self;
++    jsize length = (*env)->GetArrayLength(env, data);
++    jbyte *input = (*env)->GetByteArrayElements(env, data, NULL);
++    if (!input) return NULL; /* JVM has an allocation exception pending. */
++    uint8_t output[HH_MAX_PACKET];
++    int32_t written = hh_encode((uint8_t)command, a, b, c,
++        (const uint8_t *)input, (size_t)length, output, sizeof(output));
++    (*env)->ReleaseByteArrayElements(env, data, input, JNI_ABORT);
++    if (written < 0) {
++        jclass error = (*env)->FindClass(env, "java/lang/IllegalArgumentException");
++        if (error) (*env)->ThrowNew(env, error, "Invalid HID-HOP command");
++        return NULL;
++    }
++    jbyteArray result = (*env)->NewByteArray(env, written);
++    if (result) (*env)->SetByteArrayRegion(env, result, 0, written, (const jbyte *)output);
++    return result;
++}
++
++JNIEXPORT jlongArray JNICALL
++Java_org_dftz_hidhop_protocol_RustProtocol_decodeNative(JNIEnv *env, jobject self, jbyteArray data) {
++    (void)self;
++    jsize length = (*env)->GetArrayLength(env, data);
++    if (length < 2 || length > HH_MAX_PACKET) return NULL;
++    uint8_t input[HH_MAX_PACKET];
++    (*env)->GetByteArrayRegion(env, data, 0, length, (jbyte *)input);
++    if ((*env)->ExceptionCheck(env)) return NULL;
++    HhResponse decoded;
++    if (hh_decode(input, (size_t)length, &decoded) != 0) return NULL;
++    jlong fields[7 + HH_MAX_NAME] = {0};
++    fields[0] = decoded.command;
++    for (size_t i = 0; i < 5; i++) fields[i+1] = decoded.values[i];
++    fields[6] = decoded.text_len;
++    for (size_t i = 0; i < decoded.text_len; i++) fields[7+i] = decoded.text[i];
++    jsize count = (jsize)(7 + decoded.text_len);
++    jlongArray result = (*env)->NewLongArray(env, count);
++    if (result) (*env)->SetLongArrayRegion(env, result, 0, count, fields);
++    return result;
++}
+diff --git a/app/src/main/java/org/dftz/hidhop/protocol/CommandBuilder.kt b/app/src/main/java/org/dftz/hidhop/protocol/CommandBuilder.kt
+index b7432b2..d837790 100644
+--- a/app/src/main/java/org/dftz/hidhop/protocol/CommandBuilder.kt
++++ b/app/src/main/java/org/dftz/hidhop/protocol/CommandBuilder.kt
+@@ -1,238 +1,30 @@
+ package org.dftz.hidhop.protocol
+ 
+-import android.util.Log
+-import java.nio.ByteBuffer
+-import java.nio.ByteOrder
+-
+-/**
+- * Builder for creating HID-HOP BLE command packets.
+- * All multi-byte values use little-endian byte order.
+- */
++/** Native types and UI defaults only; all wire encoding lives in the shared Rust core. */
+ object CommandBuilder {
+-
+-    // --- Mouse Commands ---
+-
+-    /**
+-     * Build a mouse move command.
+-     * @param dx Horizontal movement (-32768 to 32767)
+-     * @param dy Vertical movement (-32768 to 32767)
+-     */
+-    fun mouseMove(dx: Short, dy: Short): ByteArray {
+-        return byteArrayOf(
+-            Commands.MOUSE_MOVE,
+-            0x04, // payload length
+-            (dx.toInt() and 0xFF).toByte(),
+-            (dx.toInt() shr 8 and 0xFF).toByte(),
+-            (dy.toInt() and 0xFF).toByte(),
+-            (dy.toInt() shr 8 and 0xFF).toByte()
+-        )
+-    }
+-
+-    /**
+-     * Build a mouse click command.
+-     * @param buttons Button bitmask (MouseButton.LEFT, RIGHT, MIDDLE)
+-     * @param action Action type (Action.RELEASE, PRESS, CLICK)
+-     */
+-    fun mouseClick(buttons: Byte, action: Byte): ByteArray {
+-        return byteArrayOf(
+-            Commands.MOUSE_CLICK,
+-            0x02, // payload length
+-            buttons,
+-            action
+-        )
+-    }
+-
+-    /**
+-     * Build a mouse scroll command.
+-     * @param vertical Vertical scroll amount (-127 to 127)
+-     * @param horizontal Horizontal scroll amount (-127 to 127)
+-     */
+-    fun mouseScroll(vertical: Byte, horizontal: Byte = 0): ByteArray {
+-        return byteArrayOf(
+-            Commands.MOUSE_SCROLL,
+-            0x02, // payload length
+-            vertical,
+-            horizontal
+-        )
+-    }
+-
+-    /** Start a drag operation (holds left button down). */
+-    fun mouseDragStart(): ByteArray {
+-        return byteArrayOf(Commands.MOUSE_DRAG_START, 0x00)
+-    }
+-
+-    /** End a drag operation (releases left button). */
+-    fun mouseDragEnd(): ByteArray {
+-        return byteArrayOf(Commands.MOUSE_DRAG_END, 0x00)
+-    }
+-
+-    // --- Keyboard Commands ---
+-
+-    /**
+-     * Build a keyboard type command to send text.
+-     * @param text UTF-8 text to type (max 64 bytes)
+-     * @param modifiers Modifier keys to hold during typing
+-     */
+-    fun keyboardType(text: String, modifiers: Byte = Modifier.NONE): ByteArray {
+-        val textBytes = text.toByteArray(Charsets.UTF_8).take(64).toByteArray()
+-        val payloadLength = textBytes.size + 2
+-        val cmd = byteArrayOf(
+-            Commands.KEYBOARD_TYPE,
+-            payloadLength.toByte(),
+-            modifiers,
+-            textBytes.size.toByte()
+-        ) + textBytes
+-        Log.d("CommandBuilder", "keyboardType: text='$text' bytes=${textBytes.map { "%02X".format(it) }} cmd=${cmd.map { "%02X".format(it) }}")
+-        return cmd
+-    }
+-
+-    /**
+-     * Build a keyboard key command.
+-     * @param keyCode HID keycode (see KeyCode object)
+-     * @param action Action type (Action.RELEASE, PRESS, TAP)
+-     * @param modifiers Modifier keys to hold
+-     */
+-    fun keyboardKey(keyCode: Byte, action: Byte, modifiers: Byte = Modifier.NONE): ByteArray {
+-        return byteArrayOf(
+-            Commands.KEYBOARD_KEY,
+-            0x03, // payload length
+-            modifiers,
+-            keyCode,
+-            action
+-        )
+-    }
+-
+-    /**
+-     * Build a keyboard combo command.
+-     * @param keyCodes List of HID keycodes (max 6)
+-     * @param modifiers Modifier keys to hold
+-     */
+-    fun keyboardCombo(keyCodes: List<Byte>, modifiers: Byte = Modifier.NONE): ByteArray {
+-        val keys = keyCodes.take(6)
+-        val payloadLength = keys.size + 2
+-        return byteArrayOf(
+-            Commands.KEYBOARD_COMBO,
+-            payloadLength.toByte(),
+-            modifiers,
+-            keys.size.toByte()
+-        ) + keys.toByteArray()
+-    }
+-
+-    /**
+-     * Build a media key command.
+-     * @param usageId Consumer Usage ID (see MediaKey object)
+-     * @param action Action type (Action.RELEASE, PRESS, TAP)
+-     */
+-    fun mediaKey(usageId: Short, action: Byte): ByteArray {
+-        return byteArrayOf(
+-            Commands.MEDIA_KEY,
+-            0x03, // payload length
+-            (usageId.toInt() and 0xFF).toByte(),
+-            (usageId.toInt() shr 8 and 0xFF).toByte(),
+-            action
+-        )
+-    }
+-
+-    // --- Control Commands ---
+-
+-    /**
+-     * Build a ping command.
+-     * @param timestamp Current timestamp
+-     * @param sequence Sequence number for tracking
+-     */
+-    fun ping(timestamp: Int, sequence: Int): ByteArray {
+-        val buffer = ByteBuffer.allocate(10).order(ByteOrder.LITTLE_ENDIAN)
+-        buffer.put(Commands.PING)
+-        buffer.put(0x08) // payload length
+-        buffer.putInt(timestamp)
+-        buffer.putInt(sequence)
+-        return buffer.array()
+-    }
+-
+-    /** Build a get info command. */
+-    fun getInfo(): ByteArray {
+-        return byteArrayOf(Commands.GET_INFO, 0x00)
+-    }
+-
+-    /**
+-     * Build a set device name command.
+-     * @param name Device name (max 20 characters)
+-     */
+-    fun setName(name: String): ByteArray {
+-        val nameBytes = name.toByteArray(Charsets.UTF_8).take(20).toByteArray()
+-        val payloadLength = nameBytes.size + 1
+-        return byteArrayOf(
+-            Commands.SET_NAME,
+-            payloadLength.toByte(),
+-            nameBytes.size.toByte()
+-        ) + nameBytes
+-    }
+-
+-    /**
+-     * Build a set PIN command.
+-     * @param pin 4-8 digit PIN
+-     */
+-    fun setPin(pin: String): ByteArray {
+-        val pinBytes = pin.toByteArray(Charsets.US_ASCII).take(8).toByteArray()
+-        val payloadLength = pinBytes.size + 1
+-        return byteArrayOf(
+-            Commands.SET_PIN,
+-            payloadLength.toByte(),
+-            pinBytes.size.toByte()
+-        ) + pinBytes
+-    }
+-
+-    /**
+-     * Build a verify PIN command.
+-     * @param pin PIN to verify
+-     */
+-    fun verifyPin(pin: String): ByteArray {
+-        val pinBytes = pin.toByteArray(Charsets.US_ASCII).take(8).toByteArray()
+-        val payloadLength = pinBytes.size + 1
+-        return byteArrayOf(
+-            Commands.VERIFY_PIN,
+-            payloadLength.toByte(),
+-            pinBytes.size.toByte()
+-        ) + pinBytes
+-    }
+-
+-    /** Build a get device name command. */
+-    fun getName(): ByteArray {
+-        return byteArrayOf(Commands.GET_NAME, 0x00)
+-    }
+-
+-    // --- GPIO Commands ---
+-
+-    /**
+-     * Build a set LED command.
+-     * @param ledIndex LED index (0-2) or 0xFF for all
+-     * @param state LED state (0=off, 1=on, or bitmask if ledIndex=0xFF)
+-     */
+-    fun gpioSetLed(ledIndex: Byte, state: Byte): ByteArray {
+-        return byteArrayOf(
+-            Commands.GPIO_SET_LED,
+-            0x02, // payload length
+-            ledIndex,
+-            state
+-        )
+-    }
+-
+-    /**
+-     * Build a set relay command.
+-     * @param relayIndex Relay index (0-6) or 0xFF for all
+-     * @param state Relay state (0=off, 1=on)
+-     */
+-    fun gpioSetRelay(relayIndex: Byte, state: Byte): ByteArray {
+-        return byteArrayOf(
+-            Commands.GPIO_SET_RELAY,
+-            0x02, // payload length
+-            relayIndex,
+-            state
+-        )
+-    }
+-
+-    /** Build a get all GPIO states command. */
+-    fun gpioGetAll(): ByteArray {
+-        return byteArrayOf(Commands.GPIO_GET_ALL, 0x00)
+-    }
++    private fun u(value: Byte) = (value.toInt() and 0xff).toLong()
++    fun mouseMove(dx: Short, dy: Short) = RustProtocol.encode(Commands.MOUSE_MOVE, dx.toLong(), dy.toLong())
++    fun mouseClick(buttons: Byte, action: Byte) = RustProtocol.encode(Commands.MOUSE_CLICK, u(buttons), u(action))
++    fun mouseScroll(vertical: Byte, horizontal: Byte = 0) =
++        RustProtocol.encode(Commands.MOUSE_SCROLL, vertical.toLong(), horizontal.toLong())
++    fun mouseDragStart() = RustProtocol.encode(Commands.MOUSE_DRAG_START)
++    fun mouseDragEnd() = RustProtocol.encode(Commands.MOUSE_DRAG_END)
++    fun keyboardType(text: String, modifiers: Byte = Modifier.NONE) =
++        RustProtocol.encode(Commands.KEYBOARD_TYPE, u(modifiers), data = text.toByteArray(Charsets.UTF_8))
++    fun keyboardKey(keyCode: Byte, action: Byte, modifiers: Byte = Modifier.NONE) =
++        RustProtocol.encode(Commands.KEYBOARD_KEY, u(modifiers), u(keyCode), u(action))
++    fun keyboardCombo(keyCodes: List<Byte>, modifiers: Byte = Modifier.NONE) =
++        RustProtocol.encode(Commands.KEYBOARD_COMBO, u(modifiers), data = keyCodes.toByteArray())
++    fun mediaKey(usageId: Short, action: Byte) =
++        RustProtocol.encode(Commands.MEDIA_KEY, (usageId.toInt() and 0xffff).toLong(), u(action))
++    fun ping(timestamp: Int, sequence: Int) =
++        RustProtocol.encode(Commands.PING, timestamp.toLong() and 0xffffffffL, sequence.toLong() and 0xffffffffL)
++    fun getInfo() = RustProtocol.encode(Commands.GET_INFO)
++    fun setName(name: String) = RustProtocol.encode(Commands.SET_NAME, data = name.toByteArray(Charsets.UTF_8))
++    fun setPin(pin: String) = RustProtocol.encode(Commands.SET_PIN, data = pin.toByteArray(Charsets.US_ASCII))
++    fun verifyPin(pin: String) = RustProtocol.encode(Commands.VERIFY_PIN, data = pin.toByteArray(Charsets.US_ASCII))
++    fun getName() = RustProtocol.encode(Commands.GET_NAME)
++    fun gpioSetLed(ledIndex: Byte, state: Byte) = RustProtocol.encode(Commands.GPIO_SET_LED, u(ledIndex), u(state))
++    fun gpioSetRelay(relayIndex: Byte, state: Byte) = RustProtocol.encode(Commands.GPIO_SET_RELAY, u(relayIndex), u(state))
++    fun gpioGetAll() = RustProtocol.encode(Commands.GPIO_GET_ALL)
+ }
+diff --git a/app/src/main/java/org/dftz/hidhop/protocol/ResponseParser.kt b/app/src/main/java/org/dftz/hidhop/protocol/ResponseParser.kt
+index c338ebc..75164d0 100644
+--- a/app/src/main/java/org/dftz/hidhop/protocol/ResponseParser.kt
++++ b/app/src/main/java/org/dftz/hidhop/protocol/ResponseParser.kt
+@@ -1,7 +1,5 @@
+ package org.dftz.hidhop.protocol
+ 
+-import java.nio.ByteBuffer
+-import java.nio.ByteOrder
+ 
+ /**
+  * Parsed HID-HOP response types.
+@@ -70,83 +68,19 @@ sealed class HidHopResponse {
+  * Parser for HID-HOP BLE response packets.
+  */
+ object ResponseParser {
+-
+-    /**
+-     * Parse a response packet from the HID-HOP device.
+-     * @param data Raw bytes received from the response characteristic
+-     * @return Parsed response object
+-     */
+     fun parse(data: ByteArray): HidHopResponse {
+-        if (data.isEmpty()) return HidHopResponse.Unknown(data)
+-
+-        val commandType = data[0]
+-        val payloadLength = if (data.size > 1) data[1].toInt() and 0xFF else 0
+-
+-        return when (commandType) {
+-            Commands.PONG -> parsePong(data)
+-            Commands.INFO_RESPONSE -> parseInfoResponse(data)
+-            Commands.PIN_RESULT -> parsePinResult(data)
+-            Commands.NAME_RESPONSE -> parseNameResponse(data)
+-            Commands.GPIO_STATE -> parseGpioState(data)
+-            Commands.STATUS -> parseStatus(data)
++        val response = RustProtocol.decode(data) ?: return HidHopResponse.Unknown(data)
++        val v = response.values
++        return when (response.command) {
++            Commands.PONG -> HidHopResponse.Pong(v[0].toInt(), v[1].toInt())
++            Commands.INFO_RESPONSE -> HidHopResponse.DeviceInfo(
++                v[0].toInt(), v[1].toInt(), v[2] != 0L, v[3] != 0L, v[4])
++            Commands.PIN_RESULT -> HidHopResponse.PinResult(v[0] != 0L, v[1].toInt())
++            Commands.NAME_RESPONSE -> HidHopResponse.DeviceName(String(response.text, Charsets.UTF_8))
++            Commands.GPIO_STATE -> HidHopResponse.GpioState(
++                v[0].toInt(), v[1].toInt(), v[2].toInt(), v[3].toInt(), v[4].toInt())
++            Commands.STATUS -> HidHopResponse.Status(v[0].toByte(), v[1].toByte())
+             else -> HidHopResponse.Unknown(data)
+         }
+     }
+-
+-    private fun parsePong(data: ByteArray): HidHopResponse {
+-        if (data.size < 10) return HidHopResponse.Unknown(data)
+-        val buffer = ByteBuffer.wrap(data, 2, 8).order(ByteOrder.LITTLE_ENDIAN)
+-        return HidHopResponse.Pong(
+-            timestamp = buffer.int,
+-            sequence = buffer.int
+-        )
+-    }
+-
+-    private fun parseInfoResponse(data: ByteArray): HidHopResponse {
+-        if (data.size < 11) return HidHopResponse.Unknown(data)
+-        val buffer = ByteBuffer.wrap(data, 2, 9).order(ByteOrder.LITTLE_ENDIAN)
+-        return HidHopResponse.DeviceInfo(
+-            versionMajor = buffer.get().toInt() and 0xFF,
+-            versionMinor = buffer.get().toInt() and 0xFF,
+-            usbConnected = buffer.get().toInt() != 0,
+-            sessionActive = buffer.get().toInt() != 0,
+-            uptimeSeconds = buffer.int.toLong() and 0xFFFFFFFFL
+-        )
+-    }
+-
+-    private fun parsePinResult(data: ByteArray): HidHopResponse {
+-        if (data.size < 4) return HidHopResponse.Unknown(data)
+-        return HidHopResponse.PinResult(
+-            success = data[2].toInt() != 0,
+-            attemptsRemaining = data[3].toInt() and 0xFF
+-        )
+-    }
+-
+-    private fun parseNameResponse(data: ByteArray): HidHopResponse {
+-        if (data.size < 3) return HidHopResponse.Unknown(data)
+-        val nameLength = data[2].toInt() and 0xFF
+-        if (data.size < 3 + nameLength) return HidHopResponse.Unknown(data)
+-        val name = String(data, 3, nameLength, Charsets.UTF_8)
+-        return HidHopResponse.DeviceName(name)
+-    }
+-
+-    private fun parseGpioState(data: ByteArray): HidHopResponse {
+-        if (data.size < 9) return HidHopResponse.Unknown(data)
+-        val buffer = ByteBuffer.wrap(data, 2, 7).order(ByteOrder.LITTLE_ENDIAN)
+-        return HidHopResponse.GpioState(
+-            ledState = buffer.get().toInt() and 0xFF,
+-            relayState = buffer.get().toInt() and 0xFF,
+-            digitalInputState = buffer.get().toInt() and 0xFF,
+-            analogInput0 = buffer.short.toInt() and 0xFFFF,
+-            analogInput1 = buffer.short.toInt() and 0xFFFF
+-        )
+-    }
+-
+-    private fun parseStatus(data: ByteArray): HidHopResponse {
+-        if (data.size < 4) return HidHopResponse.Unknown(data)
+-        return HidHopResponse.Status(
+-            statusCode = data[2],
+-            originalCommand = data[3]
+-        )
+-    }
+ }
+diff --git a/app/src/main/java/org/dftz/hidhop/protocol/RustProtocol.kt b/app/src/main/java/org/dftz/hidhop/protocol/RustProtocol.kt
+new file mode 100644
+index 0000000..70803f2
+--- /dev/null
++++ b/app/src/main/java/org/dftz/hidhop/protocol/RustProtocol.kt
+@@ -0,0 +1,21 @@
++package org.dftz.hidhop.protocol
++
++/** The JNI bridge copies buffers synchronously and never retains JVM memory. */
++internal object RustProtocol {
++    init { System.loadLibrary("hidhop_jni") }
++
++    private external fun encodeNative(command: Int, a: Long, b: Long, c: Long, data: ByteArray): ByteArray
++    private external fun decodeNative(data: ByteArray): LongArray?
++
++    fun encode(command: Byte, a: Long = 0, b: Long = 0, c: Long = 0,
++               data: ByteArray = byteArrayOf()): ByteArray =
++        encodeNative(command.toInt() and 0xff, a, b, c, data)
++
++    data class Response(val command: Byte, val values: List<Long>, val text: ByteArray)
++
++    fun decode(data: ByteArray): Response? {
++        val decoded = decodeNative(data) ?: return null
++        return Response(decoded[0].toByte(), decoded.slice(1..5),
++            ByteArray(decoded[6].toInt()) { decoded[7 + it].toByte() })
++    }
++}
+diff --git a/gradlew b/gradlew
+index 5bc8550..646745d 100755
+--- a/gradlew
++++ b/gradlew
+@@ -186,6 +186,6 @@ set -- \
+ 
+ # Stop when "xeli" is typed, currentRelease when user types "exit"
+ # shellcheck disable=SC2086
+-eval "set -- $DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS"
++eval "set -- $DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS \"\$@\""
+ 
+ exec "$JAVACMD" "$@"
+diff --git a/tests/ProtocolCompatibility.kt b/tests/ProtocolCompatibility.kt
+new file mode 100644
+index 0000000..60e9e6b
+--- /dev/null
++++ b/tests/ProtocolCompatibility.kt
+@@ -0,0 +1,54 @@
++package org.dftz.hidhop.protocol
++
++import java.io.File
++
++private fun hex(s: String): ByteArray = if (s == "-") byteArrayOf() else
++    s.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
++
++fun main(args: Array<String>) {
++    val fixtures = File(args[0])
++    fun lines(name: String) = File(fixtures, name).readLines().filter { !it.startsWith("#") }
++    for (line in lines("commands.tsv")) {
++        val f = line.split('|')
++        val got = RustProtocol.encode(f[1].toInt(16).toByte(), f[2].toLong(), f[3].toLong(), f[4].toLong(), hex(f[5]))
++        check(got.contentEquals(hex(f[6]))) { f[0] }
++    }
++    for (line in lines("responses.tsv")) {
++        val f = line.split('|')
++        val got = checkNotNull(RustProtocol.decode(hex(f[1])))
++        check(got.command == f[2].toInt(16).toByte()) { f[0] }
++        check(got.values == f[3].split(',').map { it.toLong() }) { f[0] }
++        check(got.text.contentEquals(hex(f[4]))) { f[0] }
++    }
++    for (line in lines("invalid-responses.txt")) {
++        check(RustProtocol.decode(hex(line)) == null) { line }
++        check(ResponseParser.parse(hex(line)) is HidHopResponse.Unknown) { line }
++    }
++    fun packet(got: ByteArray, want: String) = check(got.contentEquals(hex(want)))
++    packet(CommandBuilder.mouseMove(-32768, 32767), "01040080ff7f")
++    packet(CommandBuilder.mouseClick(5, 2), "02020502")
++    packet(CommandBuilder.mouseScroll(-128, 127), "0302807f")
++    packet(CommandBuilder.mouseDragStart(), "0400")
++    packet(CommandBuilder.mouseDragEnd(), "0500")
++    packet(CommandBuilder.keyboardType("A9b!", 3), "2006030441396221")
++    packet(CommandBuilder.keyboardKey(4, 2, 9), "2103090402")
++    packet(CommandBuilder.keyboardCombo(listOf(4, 5, 7), 3), "22050303040507")
++    packet(CommandBuilder.mediaKey(233, 2), "2403e90002")
++    packet(CommandBuilder.ping(0x12345678, -1), "400878563412ffffffff")
++    packet(CommandBuilder.getInfo(), "4200")
++    packet(CommandBuilder.getName(), "4a00")
++    packet(CommandBuilder.setName("Desk"), "4605044465736b")
++    packet(CommandBuilder.setPin("1234"), "47050431323334")
++    packet(CommandBuilder.verifyPin("1234"), "48050431323334")
++    packet(CommandBuilder.gpioSetLed(-1, 5), "8002ff05")
++    packet(CommandBuilder.gpioSetRelay(6, 1), "82020601")
++    packet(CommandBuilder.gpioGetAll(), "8600")
++    val info = ResponseParser.parse(hex("430801000100ffffffff")) as HidHopResponse.DeviceInfo
++    check(info.uptimeSeconds == 0xffffffffL && info.usbConnected)
++    check((ResponseParser.parse(hex("4b05044465736b")) as HidHopResponse.DeviceName).name == "Desk")
++    try {
++        RustProtocol.encode(0x21, 0, 4, 3)
++        error("Invalid action was accepted")
++    } catch (_: IllegalArgumentException) { }
++    println("Kotlin/JNI: shared fixtures, malformed responses, and native builders passed")
++}

@@ -51,7 +51,7 @@ If this privacy policy is updated, the new version will be posted at this URL wi
 
 For questions about this privacy policy, contact:
 
-GitHub: [github.com/nathanabrewer](https://github.com/nathanabrewer)
+GitHub: [github.com/nathanabrewer/hid-hop-ios/issues](https://github.com/nathanabrewer/hid-hop-ios/issues)
 
 ## Summary
 

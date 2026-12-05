@@ -9,7 +9,7 @@ struct KeyboardView: View {
     @EnvironmentObject var bleManager: BLEManager
     @State private var textInput = ""
     @State private var showingPasswordSheet = false
-    @State private var clipboardContent: String = ""
+    @State private var hasClipboardText = false
     @FocusState private var isTextFieldFocused: Bool
 
     var body: some View {
@@ -31,9 +31,9 @@ struct KeyboardView: View {
                         Button(action: pasteAndSend) {
                             Image(systemName: "doc.on.clipboard.fill")
                                 .font(.title2)
-                                .foregroundColor(clipboardContent.isEmpty ? .gray : .hopPurple)
+                                .foregroundColor(hasClipboardText ? .hopPurple : .gray)
                         }
-                        .disabled(clipboardContent.isEmpty)
+                        .disabled(!hasClipboardText)
 
                         // Send text
                         Button(action: sendText) {
@@ -163,11 +163,11 @@ struct KeyboardView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(clipboardContent.isEmpty ? Color.gray : Color.hopPurple)
+                            .background(hasClipboardText ? Color.hopPurple : Color.gray)
                             .foregroundColor(.white)
                             .cornerRadius(10)
                         }
-                        .disabled(clipboardContent.isEmpty)
+                        .disabled(!hasClipboardText)
 
                         // Password button
                         Button(action: { showingPasswordSheet = true }) {
@@ -209,21 +209,17 @@ struct KeyboardView: View {
     }
 
     private func pasteAndSend() {
-        guard !clipboardContent.isEmpty else { return }
-        bleManager.sendText(clipboardContent)
+        // Read the clipboard only on an explicit tap, so iOS does not show
+        // the "Allow Paste" banner on every screen appearance.
+        guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        bleManager.sendText(text)
     }
 
     private func updateClipboard() {
-        clipboardContent = UIPasteboard.general.string ?? ""
+        // hasStrings checks for text without reading it, so no paste prompt.
+        hasClipboardText = UIPasteboard.general.hasStrings
     }
 
-    private var clipboardPreview: String {
-        let trimmed = clipboardContent.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.count > 20 {
-            return String(trimmed.prefix(20)) + "..."
-        }
-        return trimmed
-    }
 }
 
 // MARK: - Special Key Button

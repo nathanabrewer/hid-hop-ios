@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HID-HOP vault: what locks what, losing the phone, and the dongle</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 -apple-system, system-ui, "Segoe UI", sans-serif; max-width: 840px; margin: 0 auto; padding: 32px 22px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; } h2 { font-size: 19px; margin: 44px 0 6px; }
+  p { margin: 8px 0; } .lede { opacity: .75; }
+  figure { margin: 16px 0 10px; } svg { max-width: 100%; height: auto; display: block; }
+  figcaption { font-size: 14px; opacity: .75; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid #8884; }
+  th { font-weight: 650; } td:first-child, th:first-child { padding-left: 0; width: 24%; }
+  .built { color: #1e9e62; font-weight: 650; } .planned { color: #c27a1c; font-weight: 650; }
+  svg text { font-family: -apple-system, system-ui, "Segoe UI", sans-serif; fill: currentColor; }
+  .t { font-size: 13px; font-weight: 650; } .s { font-size: 11px; opacity: .72; } .l { font-size: 11px; }
+  .h { font-size: 12px; font-weight: 650; opacity: .8; }
+  .box { fill: none; stroke: currentColor; stroke-width: 1.4; } .zone { fill: currentColor; fill-opacity: .06; }
+  .line { fill: none; stroke: currentColor; stroke-width: 1.4; }
+  .plan { fill: none; stroke: #c27a1c; stroke-width: 1.6; stroke-dasharray: 6 4; } .plantext { fill: #c27a1c; }
+  .faint { opacity: .45; }
+</style>
+</head>
+<body>
+<h1>The HID-HOP vault in three pictures</h1>
+<p class="lede">What protects your logins today, what happens if the phone is lost, and where the dongle could add security. Written 2026-11-16.</p>
+<p>In every picture a <span class="built">solid line works today</span> and a <span class="planned">dashed amber line is designed but not built</span>.</p>
+
+<h2>1. What locks what</h2>
+<figure>
+<svg viewBox="0 0 800 300" role="img" aria-label="Face ID allows the phone's Secure Enclave key to unlock the vault key, which unlocks each login's own key, which unlocks the password and one-time-code secret. The recovery code also unlocks the vault key. The dongle would too, but that is not built.">
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+    <marker id="a1p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c27a1c"/></marker>
+  </defs>
+  <rect class="zone" x="150" y="22" width="160" height="96" rx="10"/>
+  <text class="l" x="230" y="40" text-anchor="middle">inside the Secure Enclave</text>
+  <rect class="zone" x="340" y="22" width="458" height="96" rx="10"/>
+  <text class="l" x="569" y="40" text-anchor="middle">encrypted files on the phone</text>
+
+  <rect class="box" x="10" y="52" width="100" height="50" rx="8"/><text class="t" x="60" y="73" text-anchor="middle">Face ID</text><text class="s" x="60" y="90" text-anchor="middle">your face</text>
+  <rect class="box" x="160" y="52" width="140" height="50" rx="8"/><text class="t" x="230" y="73" text-anchor="middle">Enclave key</text><text class="s" x="230" y="90" text-anchor="middle">cannot leave the phone</text>
+  <rect class="box" x="350" y="52" width="100" height="50" rx="8"/><text class="t" x="400" y="73" text-anchor="middle">Vault key</text><text class="s" x="400" y="90" text-anchor="middle">one per vault</text>
+  <rect class="box" x="500" y="52" width="120" height="50" rx="8"/><text class="t" x="560" y="73" text-anchor="middle">Login's own key</text><text class="s" x="560" y="90" text-anchor="middle">one per login</text>
+  <rect class="box" x="670" y="52" width="120" height="50" rx="8"/><text class="t" x="730" y="73" text-anchor="middle">The secrets</text><text class="s" x="730" y="90" text-anchor="middle">passwords, codes</text>
+
+  <line class="line" x1="110" y1="77" x2="158" y2="77" marker-end="url(#a1)"/><text class="l" x="134" y="70" text-anchor="middle">allows</text>
+  <line class="line" x1="300" y1="77" x2="348" y2="77" marker-end="url(#a1)"/><text class="l" x="324" y="70" text-anchor="middle">unlocks</text>
+  <line class="line" x1="450" y1="77" x2="498" y2="77" marker-end="url(#a1)"/><text class="l" x="474" y="70" text-anchor="middle">unlocks</text>
+  <line class="line" x1="620" y1="77" x2="668" y2="77" marker-end="url(#a1)"/><text class="l" x="644" y="70" text-anchor="middle">unlocks</text>
+
+  <rect class="box" x="150" y="180" width="160" height="50" rx="8"/><text class="t" x="230" y="201" text-anchor="middle">Recovery code</text><text class="s" x="230" y="218" text-anchor="middle">on paper, kept off the phone</text>
+  <polyline class="line" points="310,205 385,205 385,104" marker-end="url(#a1)"/><text class="l" x="378" y="160" text-anchor="end">also unlocks</text>
+
+  <rect class="plan" x="490" y="180" width="170" height="50" rx="8"/><text class="t plantext" x="575" y="201" text-anchor="middle">HID-HOP dongle</text><text class="s" x="575" y="218" text-anchor="middle">a touch, over Bluetooth</text>
+  <polyline class="plan" points="490,205 415,205 415,104" marker-end="url(#a1p)"/><text class="l plantext" x="422" y="160" text-anchor="start">would also unlock</text>
+
+  <line class="line" x1="150" y1="272" x2="190" y2="272"/><text class="l" x="198" y="276">works today</text>
+  <line class="plan" x1="300" y1="272" x2="340" y2="272"/><text class="l" x="348" y="276">designed, not built</text>
+</svg>
+<figcaption>The Secure Enclave never holds your passwords. It holds the one key that opens everything else, and it only uses that key after Face ID. Once the vault is open, the secrets are readable inside the app until it locks again. One-time-code secrets are stored exactly like passwords.</figcaption>
+</figure>
+
+<h2>2. If the phone is lost</h2>
+<figure>
+<svg viewBox="0 0 810 350" role="img" aria-label="A phone backup restored onto a new iPhone, plus the recovery code, opens the vault again. The dongle's own security-key sign-ins work on any computer with no phone. A second device already in sync, and a dongle that opens the vault on a new phone, are designed but not built.">
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+    <marker id="a2p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c27a1c"/></marker>
+  </defs>
+  <text class="h" x="10" y="20">Your passwords and codes: works today, but a restore has not been tested yet</text>
+  <rect class="box" x="10" y="32" width="150" height="50" rx="8"/><text class="t" x="85" y="53" text-anchor="middle">Phone backup</text><text class="s" x="85" y="70" text-anchor="middle">holds the locked vault</text>
+  <rect class="box" x="223" y="32" width="150" height="50" rx="8"/><text class="t" x="298" y="53" text-anchor="middle">New iPhone</text><text class="s" x="298" y="70" text-anchor="middle">vault still locked</text>
+  <rect class="box" x="436" y="32" width="150" height="50" rx="8"/><text class="t" x="511" y="53" text-anchor="middle">Recovery code</text><text class="s" x="511" y="70" text-anchor="middle">typed in once</text>
+  <rect class="box" x="649" y="32" width="150" height="50" rx="8"/><text class="t" x="724" y="53" text-anchor="middle">Vault open</text><text class="s" x="724" y="70" text-anchor="middle">Face ID works again</text>
+  <line class="line" x1="160" y1="57" x2="221" y2="57" marker-end="url(#a2)"/><text class="l" x="191" y="50" text-anchor="middle">restore</text>
+  <line class="line" x1="373" y1="57" x2="434" y2="57" marker-end="url(#a2)"/><text class="l" x="404" y="50" text-anchor="middle">needs</text>
+  <line class="line" x1="586" y1="57" x2="647" y2="57" marker-end="url(#a2)"/><text class="l" x="617" y="50" text-anchor="middle">opens</text>
+
+  <text class="h" x="10" y="140">Security-key sign-ins kept on the dongle: work today, no phone involved</text>
+  <rect class="box" x="10" y="152" width="150" height="50" rx="8"/><text class="t" x="85" y="173" text-anchor="middle">HID-HOP dongle</text><text class="s" x="85" y="190" text-anchor="middle">its own sign-in keys</text>
+  <rect class="box" x="223" y="152" width="150" height="50" rx="8"/><text class="t" x="298" y="173" text-anchor="middle">Any computer</text><text class="s" x="298" y="190" text-anchor="middle">over USB</text>
+  <rect class="box" x="436" y="152" width="150" height="50" rx="8"/><text class="t" x="511" y="173" text-anchor="middle">Signed in</text><text class="s" x="511" y="190" text-anchor="middle">on sites set up for it</text>
+  <line class="line" x1="160" y1="177" x2="221" y2="177" marker-end="url(#a2)"/><text class="l" x="191" y="170" text-anchor="middle">plug in</text>
+  <line class="line" x1="373" y1="177" x2="434" y2="177" marker-end="url(#a2)"/><text class="l" x="404" y="170" text-anchor="middle">PIN, touch</text>
+
+  <text class="h plantext" x="10" y="260">Designed, not built</text>
+  <rect class="plan" x="10" y="272" width="150" height="50" rx="8"/><text class="t plantext" x="85" y="293" text-anchor="middle">Second device</text><text class="s" x="85" y="310" text-anchor="middle">iPad, Mac, other phone</text>
+  <rect class="plan" x="223" y="272" width="150" height="50" rx="8"/><text class="t plantext" x="298" y="293" text-anchor="middle">Vault open</text><text class="s" x="298" y="310" text-anchor="middle">nothing to restore</text>
+  <line class="plan" x1="160" y1="297" x2="221" y2="297" marker-end="url(#a2p)"/><text class="l plantext" x="191" y="290" text-anchor="middle">in sync</text>
+  <rect class="plan" x="436" y="272" width="150" height="50" rx="8"/><text class="t plantext" x="511" y="293" text-anchor="middle">HID-HOP dongle</text><text class="s" x="511" y="310" text-anchor="middle">a touch, over Bluetooth</text>
+  <rect class="plan" x="649" y="272" width="150" height="50" rx="8"/><text class="t plantext" x="724" y="293" text-anchor="middle">Vault open</text><text class="s" x="724" y="310" text-anchor="middle">on the new phone</text>
+  <line class="plan" x1="586" y1="297" x2="647" y2="297" marker-end="url(#a2p)"/><text class="l plantext" x="617" y="290" text-anchor="middle">opens</text>
+</svg>
+<figcaption>Your accounts live on the websites, so nothing breaks there when a phone is lost. What you need back is the vault. Today that takes two things together: a backup of the phone, and the recovery code. The recovery code opens the vault's files but does not replace them, so with no backup and no second copy the vault is gone. That is the gap to close first.</figcaption>
+</figure>
+
+<h2>3. Where the dongle could add security</h2>
+<figure>
+<svg viewBox="0 0 800 196" role="img" aria-label="Three ways to open the vault. Today: Face ID on the phone, and the dongle only types. Dongle as a spare key: either the phone or the dongle opens it. Phone and dongle together: both are needed.">
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+    <marker id="a3p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c27a1c"/></marker>
+  </defs>
+  <rect class="zone" x="10" y="8" width="250" height="180" rx="10"/><text class="h" x="25" y="30">A. Today</text>
+  <rect class="box" x="25" y="50" width="100" height="44" rx="8"/><text class="t" x="75" y="77" text-anchor="middle">Phone</text>
+  <rect class="box faint" x="25" y="130" width="100" height="44" rx="8"/><text class="t faint" x="75" y="157" text-anchor="middle">Dongle</text>
+  <rect class="box" x="154" y="90" width="100" height="44" rx="8"/><text class="t" x="204" y="117" text-anchor="middle">Vault opens</text>
+  <polyline class="line" points="125,72 140,72 140,102 152,102" marker-end="url(#a3)"/><text class="l" x="150" y="68">Face ID</text>
+  <text class="l faint" x="134" y="156">types only</text>
+
+  <rect class="zone" x="275" y="8" width="250" height="180" rx="10"/><text class="h" x="290" y="30">B. Dongle as a spare key</text>
+  <rect class="box" x="290" y="50" width="100" height="44" rx="8"/><text class="t" x="340" y="77" text-anchor="middle">Phone</text>
+  <rect class="plan" x="290" y="130" width="100" height="44" rx="8"/><text class="t plantext" x="340" y="157" text-anchor="middle">Dongle</text>
+  <rect class="box" x="419" y="90" width="100" height="44" rx="8"/><text class="t" x="469" y="117" text-anchor="middle">Vault opens</text>
+  <polyline class="line" points="390,72 405,72 405,102 417,102" marker-end="url(#a3)"/><text class="l" x="415" y="68">Face ID</text>
+  <polyline class="plan" points="390,152 405,152 405,122 417,122" marker-end="url(#a3p)"/><text class="l plantext" x="415" y="166">or touch + PIN</text>
+
+  <rect class="zone" x="540" y="8" width="250" height="180" rx="10"/><text class="h" x="555" y="30">C. Phone and dongle together</text>
+  <rect class="plan" x="555" y="50" width="100" height="44" rx="8"/><text class="t plantext" x="605" y="77" text-anchor="middle">Phone</text>
+  <rect class="plan" x="555" y="130" width="100" height="44" rx="8"/><text class="t plantext" x="605" y="157" text-anchor="middle">Dongle</text>
+  <rect class="plan" x="684" y="90" width="100" height="44" rx="8"/><text class="t plantext" x="734" y="117" text-anchor="middle">Vault opens</text>
+  <polyline class="plan" points="655,72 668,72 668,108"/><polyline class="plan" points="655,152 668,152 668,116"/>
+  <circle cx="668" cy="112" r="4" fill="#c27a1c"/>
+  <line class="plan" x1="672" y1="112" x2="682" y2="112" marker-end="url(#a3p)"/>
+  <text class="l plantext" x="680" y="68">Face ID</text><text class="l plantext" x="680" y="166">and a touch</text>
+</svg>
+<figcaption>Today the dongle types and relays, and holds no key to the vault. B and C are the two ways it could become part of opening the vault. Both are in the design and neither is built.</figcaption>
+</figure>
+
+<table>
+  <tr><th></th><th>A. Today <span class="built">built</span></th><th>B. Dongle as a spare key <span class="planned">designed</span></th><th>C. Phone and dongle together <span class="planned">designed</span></th></tr>
+  <tr><td>To open the vault</td><td>Face ID on this phone</td><td>Face ID on this phone, or the dongle on a new phone</td><td>Face ID and a touch on the dongle, every time</td></tr>
+  <tr><td>Phone lost</td><td>Backup and recovery code</td><td>Backup and dongle, or backup and recovery code</td><td>Recovery code</td></tr>
+  <tr><td>Phone stolen while unlocked</td><td>Vault readable until it locks</td><td>Same as today</td><td>Not enough without the dongle</td></tr>
+  <tr><td>What it costs</td><td>The recovery code is the only spare</td><td>A thief with the dongle and your backup gets in, so the dongle needs its own PIN</td><td>Losing either one means the recovery code. More taps every day</td></tr>
+</table>
+<p class="lede">One limit applies to B and C on the dongle you have now: it keeps its keys in ordinary memory that someone with the dongle and lab tools could read. The Stick A board adds a chip that keys cannot be read out of. A dongle that guards the vault should be that one.</p>
+
+<h2>What the dongle does over Bluetooth</h2>
+<table>
+  <tr><th></th><th>What</th></tr>
+  <tr><td class="built">Today</td><td>Types usernames, passwords and codes the phone sends it. Relays which login field has focus from the browser. Sends its sign-in log to the phone. Lets the phone change its PIN, and lets Face ID stand in for that PIN.</td></tr>
+  <tr><td class="planned">Designed</td><td>Opening the vault (B and C above), with requests signed by the phone and a touch on the dongle. Receiving a login to type inside a sealed message.</td></tr>
+  <tr><td>Never</td><td>The dongle's own security-key sign-ins stay on USB. They are not offered over Bluetooth.</td></tr>
+</table>
+</body>
+</html>

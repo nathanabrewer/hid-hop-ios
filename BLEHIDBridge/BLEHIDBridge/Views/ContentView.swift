@@ -1,11 +1,11 @@
 /*
- * HID-HOP - Main Content View
- * Drop the beat, control the fleet
+ * HID-HOP - Main Content View: the root, the Bluetooth access PIN prompt,
+ * the connection bar, the dongle list and the search for dongles
  */
 
 import SwiftUI
 
-// MARK: - Hip-Hop Color Theme
+// MARK: - Brand colours
 
 extension Color {
     static let hopPurple = Color(red: 0.6, green: 0.2, blue: 0.8)
@@ -17,70 +17,9 @@ extension Color {
 
 struct ContentView: View {
     @EnvironmentObject var bleManager: BLEManager
-    @State private var selectedTab = 0
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // Connection status bar
-                ConnectionStatusBar()
-
-                // Main content - only show tabs when connected AND authenticated
-                if bleManager.isConnected && bleManager.isAuthenticated {
-                    TabView(selection: $selectedTab) {
-                        TouchpadView()
-                            .tabItem {
-                                Label("Pad", systemImage: "hand.point.up.left.fill")
-                            }
-                            .tag(0)
-
-                        KeyboardView()
-                            .tabItem {
-                                Label("Keys", systemImage: "pianokeys")
-                            }
-                            .tag(1)
-
-                        QuickActionsView()
-                            .tabItem {
-                                Label("Beats", systemImage: "bolt.fill")
-                            }
-                            .tag(2)
-
-                        SettingsView()
-                            .tabItem {
-                                Label("Tune", systemImage: "slider.horizontal.3")
-                            }
-                            .tag(3)
-                    }
-                    .tint(.hopPurple)
-                } else if bleManager.isConnected && !bleManager.isAuthenticated {
-                    // Show waiting state while authenticating
-                    AuthenticatingView()
-                } else {
-                    DeviceScanView()
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 4) {
-                        Text("HID")
-                            .font(.system(size: 20, weight: .black, design: .rounded))
-                            .foregroundColor(.hopPurple)
-                        Text("-")
-                            .font(.system(size: 20, weight: .black))
-                            .foregroundColor(.hopGold)
-                        Text("HOP")
-                            .font(.system(size: 20, weight: .black, design: .rounded))
-                            .foregroundColor(.hopPink)
-                    }
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-        }
-        .sheet(isPresented: $bleManager.showPinPrompt) {
-            PinEntryView()
-                .environmentObject(bleManager)
-        }
+        HIDHopRootView()
     }
 }
 
@@ -116,7 +55,7 @@ struct AuthenticatingView: View {
                 }
             }
 
-            Text("Authenticating...")
+            Text("Unlocking the dongle\u{2026}")
                 .font(.system(size: 20, weight: .semibold, design: .rounded))
                 .foregroundColor(.secondary)
 
@@ -159,13 +98,27 @@ struct PinEntryView: View {
                         )
                 }
 
+                // No PIN is printed here. The factory PIN is the same on every
+                // dongle, and showing it at the prompt makes keeping it the
+                // easy path. A dongle still on it gets a reminder to change it
+                // once unlocked (HIDHopRootView).
                 VStack(spacing: 8) {
-                    Text("Enter PIN")
+                    Text("Bluetooth access PIN")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
 
-                    Text("Default PIN is 123456")
+                    Text("\(bleManager.connectedDeviceName ?? "The dongle") asks for this PIN before this phone can use it. Once it works, this phone remembers it for this dongle.")
+                        .font(.system(.footnote, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 32)
+
+                    Text("It is not the security key PIN your browser asks for.")
                         .font(.system(.caption, design: .rounded))
                         .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 32)
                 }
 
                 // PIN field
@@ -182,13 +135,13 @@ struct PinEntryView: View {
 
                 // Attempts remaining
                 if bleManager.pinAttemptsRemaining < 3 {
-                    Text("\(bleManager.pinAttemptsRemaining) attempts remaining")
+                    Text(bleManager.pinAttemptsRemaining == 1 ? "1 try left" : "\(bleManager.pinAttemptsRemaining) tries left")
                         .font(.system(.caption, design: .rounded))
                         .foregroundColor(.red)
                 }
 
                 if showError {
-                    Text("Incorrect PIN")
+                    Text("That PIN isn\u{2019}t right")
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundColor(.red)
                 }
@@ -219,7 +172,7 @@ struct PinEntryView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
             }
-            .navigationTitle("Authentication")
+            .navigationTitle("Unlock the dongle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -263,6 +216,8 @@ struct PinEntryView: View {
 struct ConnectionStatusBar: View {
     @EnvironmentObject var bleManager: BLEManager
     @State private var pulseAnimation = false
+    @State private var showAddDongle = false
+    @State private var showManageDongles = false
 
     var body: some View {
         HStack {
@@ -302,11 +257,25 @@ struct ConnectionStatusBar: View {
 
             Spacer()
 
+            if !bleManager.dongles.isEmpty {
+                Menu {
+                    DongleMenuItems(showAddDongle: $showAddDongle, showManageDongles: $showManageDongles)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "rectangle.stack.badge.person.crop")
+                        Text("\(bleManager.dongles.filter { $0.state == .connected }.count)/\(bleManager.dongles.count)")
+                            .font(.system(.caption, design: .rounded)).monospacedDigit()
+                    }
+                    .foregroundColor(.hopPurple)
+                }
+                .accessibilityLabel("Dongles")
+            }
+
             if bleManager.isConnected {
                 Button(action: {
                     bleManager.disconnect()
                 }) {
-                    Text("Drop")
+                    Text("Disconnect")
                         .font(.system(.caption, design: .rounded))
                         .fontWeight(.bold)
                         .foregroundColor(.white)
@@ -320,6 +289,12 @@ struct ConnectionStatusBar: View {
             }
         }
         .padding(.horizontal)
+        .sheet(isPresented: $showAddDongle, onDismiss: { bleManager.stopScanning() }) {
+            AddDongleSheet()
+        }
+        .sheet(isPresented: $showManageDongles) {
+            ManageDonglesSheet()
+        }
         .padding(.vertical, 8)
         .background(
             LinearGradient(
@@ -346,13 +321,146 @@ struct ConnectionStatusBar: View {
     private var statusText: String {
         switch bleManager.connectionState {
         case .connected:
-            return "Vibin' with \(bleManager.connectedDeviceName ?? "device")"
+            return "Connected to \(bleManager.connectedDeviceName ?? "the dongle")"
         case .connecting:
-            return "Linking up..."
+            return "Connecting\u{2026}"
         case .disconnected:
-            return "On standby"
+            return "Not connected"
         case .scanning:
-            return "Seeking the beat..."
+            return "Searching\u{2026}"
+        }
+    }
+}
+
+/// The remembered dongles, to pick the one that types, plus adding and
+/// managing them. Shared by the remote's connection bar and the vault's
+/// strip, so the list is reachable from either.
+struct DongleMenuItems: View {
+    @EnvironmentObject var bleManager: BLEManager
+    @Binding var showAddDongle: Bool
+    @Binding var showManageDongles: Bool
+
+    var body: some View {
+        ForEach(bleManager.dongles) { d in
+            Button {
+                bleManager.setActive(d.id)
+            } label: {
+                Label("\(d.name) \u{00b7} \(status(d))",
+                      systemImage: d.id == bleManager.activeDongleID ? "checkmark.circle.fill" : "circle")
+            }
+        }
+        if !bleManager.dongles.isEmpty { Divider() }
+        Button { showAddDongle = true } label: { Label("Add a dongle\u{2026}", systemImage: "plus") }
+        if !bleManager.dongles.isEmpty {
+            Button { showManageDongles = true } label: { Label("Manage dongles\u{2026}", systemImage: "list.bullet") }
+        }
+    }
+
+    private func status(_ d: DongleSummary) -> String {
+        switch d.state {
+        case .connected: return d.authenticated ? "connected" : (d.needsPin ? "needs its Bluetooth access PIN" : "unlocking")
+        case .connecting: return "not in range"
+        case .scanning, .disconnected: return "off"
+        }
+    }
+}
+
+// MARK: - Add another dongle
+
+/// The dongles this phone remembers, with a way to forget one.
+///
+/// The phone keeps reconnecting to every remembered dongle, so an entry for a
+/// dongle that no longer exists (reflashed, renamed, given away) costs
+/// battery and clutters the list. Forgetting one stops the reconnecting and
+/// removes what this phone kept for it: its saved access PIN and its copy of
+/// that dongle's activity log. It does not touch the dongle, and it does not
+/// remove the Bluetooth pairing, which iOS owns (Settings, Bluetooth).
+struct ManageDonglesSheet: View {
+    @EnvironmentObject private var bleManager: BLEManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var forgetting: DongleSummary?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(bleManager.dongles) { d in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(d.name)
+                                Text(status(d))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if d.id == bleManager.activeDongleID {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundColor(.hopPurple)
+                                    .accessibilityLabel("Active")
+                            }
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) { forgetting = d } label: {
+                                Label("Forget", systemImage: "trash")
+                            }
+                        }
+                    }
+                } footer: {
+                    Text("Swipe a dongle to the left to forget it. This phone stops reconnecting to it and removes its saved Bluetooth access PIN and its copy of that dongle\u{2019}s activity log. To remove the Bluetooth pairing as well, forget it in Settings, Bluetooth.")
+                }
+            }
+            .overlay {
+                if bleManager.dongles.isEmpty {
+                    ContentUnavailableView("No dongles remembered", systemImage: "rectangle.stack")
+                }
+            }
+            .navigationTitle("Dongles")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+            .confirmationDialog(
+                forgetting.map { "Forget \($0.name)?" } ?? "",
+                isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Forget", role: .destructive) {
+                    if let d = forgetting { bleManager.forget(d.id) }
+                    forgetting = nil
+                }
+                Button("Cancel", role: .cancel) { forgetting = nil }
+            } message: {
+                Text("Its saved Bluetooth access PIN and this phone\u{2019}s copy of its activity log are removed. The dongle itself is not changed.")
+            }
+        }
+    }
+
+    private func status(_ d: DongleSummary) -> String {
+        switch d.state {
+        case .connected: return d.authenticated ? "Connected" : (d.needsPin ? "Connected, needs its Bluetooth access PIN" : "Connected, unlocking")
+        case .connecting: return "Not in range"
+        case .scanning, .disconnected: return "Off"
+        }
+    }
+}
+
+/// Scan for and connect one more dongle; the others stay connected.
+struct AddDongleSheet: View {
+    @EnvironmentObject var bleManager: BLEManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var startCount = 0
+
+    var body: some View {
+        NavigationStack {
+            DeviceScanView(searchAtOnce: true)
+                .navigationTitle("Add a dongle")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                }
+        }
+        .onAppear { startCount = bleManager.dongles.filter { $0.state == .connected }.count }
+        .onChange(of: bleManager.dongles.filter { $0.state == .connected }.count) { _, n in
+            if n > startCount { dismiss() }
         }
     }
 }
@@ -361,6 +469,11 @@ struct ConnectionStatusBar: View {
 
 struct DeviceScanView: View {
     @EnvironmentObject var bleManager: BLEManager
+    /// Search as soon as the screen opens, even on a phone that has never been
+    /// asked about Bluetooth. True where the person chose "Add a dongle". The
+    /// Remote tab opening is not that choice, so there the first Bluetooth
+    /// question waits for the search button.
+    var searchAtOnce = false
     @State private var rotationAngle: Double = 0
 
     var body: some View {
@@ -393,7 +506,7 @@ struct DeviceScanView: View {
             }
 
             VStack(spacing: 8) {
-                Text("Drop In")
+                Text("Connect a dongle")
                     .font(.system(size: 28, weight: .black, design: .rounded))
                     .foregroundStyle(
                         LinearGradient(
@@ -403,11 +516,32 @@ struct DeviceScanView: View {
                         )
                     )
 
-                Text("Power up your HID-HOP and let's roll")
+                Text("Plug your HID-HOP dongle into a computer, then search for it here.")
                     .font(.system(.subheadline, design: .rounded))
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 40)
+
+                if bleManager.bluetoothDenied {
+                    Text("Bluetooth is off for HID-HOP. Turn it on in Settings, then search again.")
+                        .font(.system(.footnote, design: .rounded))
+                        .foregroundColor(.orange)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                } else if !bleManager.bluetoothAnswered {
+                    Text("When you search, iOS asks whether HID-HOP may use Bluetooth. It is used only to talk to your dongle.")
+                        .font(.system(.footnote, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                }
+                if !searchAtOnce && bleManager.dongles.isEmpty {
+                    Text("No dongle? The vault works without one.")
+                        .font(.system(.footnote, design: .rounded))
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                }
             }
 
             if bleManager.isScanning {
@@ -450,9 +584,9 @@ struct DeviceScanView: View {
                 }
             }) {
                 HStack(spacing: 8) {
-                    Image(systemName: bleManager.isScanning ? "stop.fill" : "waveform")
+                    Image(systemName: bleManager.isScanning ? "stop.fill" : "magnifyingglass")
                         .font(.system(size: 18, weight: .bold))
-                    Text(bleManager.isScanning ? "Hold Up" : "Scan the Scene")
+                    Text(bleManager.isScanning ? "Stop searching" : "Search for dongles")
                         .font(.system(.headline, design: .rounded))
                         .fontWeight(.bold)
                 }
@@ -475,7 +609,7 @@ struct DeviceScanView: View {
             .padding(.bottom, 24)
         }
         .onAppear {
-            bleManager.startScanning()
+            if searchAtOnce || bleManager.bluetoothAnswered { bleManager.startScanning() }
         }
     }
 }

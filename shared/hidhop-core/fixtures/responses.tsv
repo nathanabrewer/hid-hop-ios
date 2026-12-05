@@ -1,0 +1,18 @@
+# name|wire hex|expected opcode|five decoded unsigned values|name bytes (- empty)
+pong|410878563412ffffffff|41|305419896,4294967295,0,0,0|-
+info|430801000100ffffffff|43|1,0,1,0,4294967295|-
+pin|49020003|49|0,3,0,0,0|-
+name|4b05044465736b|4b|0,0,0,0,0|4465736b
+gpio|870705400334120008|87|5,64,3,4660,2048|-
+status|e0020320|e0|3,32,0,0,0|-
+unknown|fe020102|fe|0,0,0,0,0|-
+time_state|d50703007856341202|d5|3,305419896,2,0,0|-
+log_event|d8080500090000000300|d8|5,9,3,0,0|-
+ctap_resp|db070000050000a101|db|0,5,0,0,0|00a101
+uv_request|dd0b076769746875622e636f6d|dd|7,0,0,0,0|6769746875622e636f6d
+se_info_resp_frame_only|e9300100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff|e9|0,0,0,0,0|-
+se_challenge_resp_frame_only|eb020200|eb|0,0,0,0,0|-
+se_pubkey_resp_frame_only|ed0202ff|ed|0,0,0,0,0|-
+se_pubkey_part_frame_only|ed23000301abababababababababababababababababababababababababababababababab|ed|0,0,0,0,0|-
+light_state|f003000201|f0|0,2,1,0,0|-
+light_state_refused|f003060000|f0|6,0,0,0,0|-

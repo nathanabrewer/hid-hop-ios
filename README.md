@@ -56,7 +56,7 @@ Coming soon!
 
 1. Plug the HID-HOP dongle into your computer's USB port
 2. Open the HID-HOP app on your iPhone
-3. Tap "Scan for Devices"
+3. On the Remote tab, tap "Search for dongles" (iOS asks for Bluetooth permission the first time)
 4. Select your dongle from the list
 5. Start controlling your computer!
 
@@ -96,11 +96,19 @@ ios-app/
     └── Assets.xcassets/
 ```
 
+## Third-party
+
+The vault tells one site from another with the [Public Suffix List](https://publicsuffix.org/), included as
+`VaultKit/Sources/HIDHopVault/Resources/public_suffix_list.dat` under the Mozilla Public License 2.0
+(the notice is at the top of the file). The app's Settings links to it.
+
 ## License
 
-Copyright (c) 2025 Nathan Brewer. All Rights Reserved.
+Copyright 2026 The HID-HOP authors. All rights reserved.
 
-See [LICENSE](LICENSE) for details.
+The source code of this app is published so that anyone can read and audit it. No licence is granted
+to copy, modify or redistribute it, in whole or in part. The Public Suffix List keeps its own licence,
+the Mozilla Public License 2.0 (see Third-party above). See [LICENSE](LICENSE).
 
 ## Related Projects
 

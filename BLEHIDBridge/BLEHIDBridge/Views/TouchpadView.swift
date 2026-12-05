@@ -26,7 +26,7 @@ struct TouchpadView: View {
     @State private var showNumbers = false
     @State private var isDragging = false
     @State private var isTouchingPad = false
-    @State private var clipboardContent: String = ""
+    @State private var hasClipboardText = false
 
     // Mode selection
     @AppStorage("padMode") private var padMode: String = PadMode.touch.rawValue
@@ -182,7 +182,7 @@ struct TouchpadView: View {
             shiftActive: $shiftActive,
             capsLock: $capsLock,
             showNumbers: $showNumbers,
-            clipboardHasContent: !clipboardContent.isEmpty,
+            clipboardHasContent: hasClipboardText,
             onKey: { key in
                 bleManager.sendText(key)
             },
@@ -196,17 +196,17 @@ struct TouchpadView: View {
                 bleManager.sendText(password)
             },
             onPaste: {
-                if !clipboardContent.isEmpty {
-                    bleManager.sendText(clipboardContent)
+                if let text = UIPasteboard.general.string, !text.isEmpty {
+                    bleManager.sendText(text)
                 }
             }
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            clipboardContent = UIPasteboard.general.string ?? ""
+            hasClipboardText = UIPasteboard.general.hasStrings
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-            clipboardContent = UIPasteboard.general.string ?? ""
+            hasClipboardText = UIPasteboard.general.hasStrings
         }
     }
 
@@ -281,7 +281,7 @@ struct TouchpadView: View {
                     shiftActive: $shiftActive,
                     capsLock: $capsLock,
                     showNumbers: $showNumbers,
-                    clipboardHasContent: !clipboardContent.isEmpty,
+                    clipboardHasContent: hasClipboardText,
                     onKey: { key in
                         bleManager.sendText(key)
                     },
@@ -295,16 +295,16 @@ struct TouchpadView: View {
                         bleManager.sendText(password)
                     },
                     onPaste: {
-                        if !clipboardContent.isEmpty {
-                            bleManager.sendText(clipboardContent)
+                        if let text = UIPasteboard.general.string, !text.isEmpty {
+                            bleManager.sendText(text)
                         }
                     }
                 )
                 .onAppear {
-                    clipboardContent = UIPasteboard.general.string ?? ""
+                    hasClipboardText = UIPasteboard.general.hasStrings
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                    clipboardContent = UIPasteboard.general.string ?? ""
+                    hasClipboardText = UIPasteboard.general.hasStrings
                 }
         }
     }

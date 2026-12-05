@@ -1,0 +1,12 @@
+[package]
+name = "hidhop-ffi"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "hidhop_core"
+crate-type = ["staticlib", "cdylib"]
+
+[dependencies]
+hidhop-protocol = { path = "../protocol" }
+
