@@ -97,8 +97,10 @@ for it, your browser pairings, this phone's list of backups and the list of
 logins it gave iOS. Backup files stay where you saved them. **Erase HID-HOP
 from this phone** removes the vault, the app's Keychain items, its files and
 settings, its notifications and the list of logins it gave iOS. If HID-HOP is
-switched off for AutoFill, iOS won't let it clear that list; the erase says
-so and asks you to switch it on and erase again.
+switched off for AutoFill, iOS won't let it clear that list. After Delete the
+vault the app tells you so, and iOS keeps the list until HID-HOP is switched
+on again and the app is next opened, which clears it. The erase tells you
+too, and asks you to switch HID-HOP on and erase again.
 
 ## Children's privacy
 
