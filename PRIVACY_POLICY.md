@@ -7,11 +7,11 @@ arrive in versions after the one now in the App Store.
 
 ## In short
 
-HID-HOP is an open-source project. The HID-HOP app ("the app") has no
-account, no server, no analytics, no advertising and no tracking. It makes no
-network requests of its own. Nothing you keep in it is sent to the project.
-What it gives iOS, your dongle or your browser, and only when you use the
-feature, is listed below.
+The HID-HOP app ("the app") has no account, no server, no analytics, no
+advertising and no tracking. It makes no network requests of its own. Nothing
+you keep in it is sent to the project. What it gives iOS, your dongle or your
+browser, and only when you use the feature, is listed below. The app's source
+code is published so that anyone can read and audit it.
 
 ## What the app keeps on your phone
 
@@ -58,9 +58,12 @@ feature, is listed below.
   of your dongle's sign-in log, the dongles you have paired, and the app's
   settings. Saved dongle PINs, browser pairings and the key Face ID guards
   belong to this phone and are not restored to another one.
-- **Links you tap.** A few links in the app (to the project on GitHub and to
-  sites that explain or test security keys) open in your browser, only when
-  you tap them.
+- **Links you tap.** A few links in the app (to the project on GitHub, to the
+  Public Suffix List the app uses, and to two sites that test security keys)
+  open in your browser, only when you tap them.
+- **A made-up setup code, if you tap "Check it"** under "Choose the app for
+  setup codes". The app opens a setup link with a random secret, so you can
+  see which app iOS gives setup codes to. It holds nothing of yours.
 
 ## Permissions
 
@@ -76,8 +79,8 @@ feature, is listed below.
   as a security key.
 - **Notifications**: alerts made on the phone itself, such as new entries in
   your dongle's sign-in log. No notification comes from a server. A sign-in
-  alert can name the site, and iOS shows it on the lock screen unless you
-  turn previews off.
+  alert can name the site. Whether iOS shows that on the lock screen depends
+  on your notification preview setting.
 
 ## Age range
 
@@ -90,10 +93,12 @@ change anything in the app.
 ## Deleting your data
 
 **Delete the vault**, in Vault settings, removes the vault, this phone's keys
-for it, your browser pairings and this phone's list of backups. Backup files
-stay where you saved them. **Erase HID-HOP from this phone** removes the
-vault, the app's Keychain items, its files and settings, its notifications
-and the list of logins it gave iOS.
+for it, your browser pairings, this phone's list of backups and the list of
+logins it gave iOS. Backup files stay where you saved them. **Erase HID-HOP
+from this phone** removes the vault, the app's Keychain items, its files and
+settings, its notifications and the list of logins it gave iOS. If HID-HOP is
+switched off for AutoFill, iOS won't let it clear that list; the erase says
+so and asks you to switch it on and erase again.
 
 ## Children's privacy
 
